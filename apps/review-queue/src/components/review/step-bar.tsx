@@ -24,6 +24,12 @@ function leftText(review: ReviewPayload, session: Session, workspace: Workspace)
   return open > 0 ? `${plural(open, "hotspot")} left to check` : "Nothing left to check here";
 }
 
+function describeNextStep(review: ReviewPayload, workspace: Workspace): string {
+  const nextStep = review.steps[workspace.currentIndex + 1];
+  if (!nextStep) return "Next: Wrap up";
+  return `Next: step ${workspace.currentIndex + 2}, ${nextStep.title}`;
+}
+
 export function StepBar({ review, session, workspace }: StepBarProps) {
   const step = workspace.currentStep;
   if (!step) return null;
@@ -43,15 +49,23 @@ export function StepBar({ review, session, workspace }: StepBarProps) {
       >
         <ArrowLeft /> Previous
       </HintButton>
-      <p className="text-pretty text-center text-sm text-muted-foreground">
-        {leftText(review, session, workspace)}
-      </p>
+      <div className="flex min-w-0 flex-col items-center gap-0.5 text-center text-sm max-sm:order-first max-sm:basis-full">
+        <p className="font-semibold text-pretty wrap-anywhere">
+          {describeNextStep(review, workspace)}
+        </p>
+        <p className="text-pretty text-muted-foreground">{leftText(review, session, workspace)}</p>
+      </div>
       {isLast ? (
-        <Button onClick={finishStep}>
+        <Button variant="outline" onClick={finishStep}>
           Done, wrap up <ArrowRight />
         </Button>
       ) : (
-        <HintButton hint="Mark done and go on" shortcut="x" onClick={workspace.doneAndNext}>
+        <HintButton
+          variant="outline"
+          hint="Mark done and go on"
+          shortcut="x"
+          onClick={workspace.doneAndNext}
+        >
           Done, next step <ArrowRight />
         </HintButton>
       )}

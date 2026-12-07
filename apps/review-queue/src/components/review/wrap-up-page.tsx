@@ -171,7 +171,7 @@ function VerdictCards({ event, onChoose }: VerdictCardsProps) {
             aria-checked={isChosen}
             onClick={() => onChoose(verdict.value)}
             className={cn(
-              "flex min-h-24 flex-col items-start gap-1 rounded-xl border-2 p-4 text-left text-fg transition-colors duration-calm focus-visible:ring-3 focus-visible:ring-neon-blue focus-visible:outline-none",
+              "flex min-h-24 flex-col items-start gap-1 rounded-xl border-2 p-4 text-left text-fg transition-colors duration-calm focus-visible:ring-3 focus-visible:ring-accent-ink focus-visible:outline-none",
               verdict.tint,
               isChosen ? "border-fg" : "border-transparent",
             )}
@@ -188,12 +188,12 @@ function VerdictCards({ event, onChoose }: VerdictCardsProps) {
 function WrapUpHeader({ stepsRead, stepsTotal }: { stepsRead: number; stepsTotal: number }) {
   return (
     <header className="flex flex-col gap-2">
-      <p className="whitespace-nowrap text-eyebrow tabular-nums">
-        Wrap up&nbsp;·&nbsp;{stepsRead}&nbsp;of&nbsp;{stepsTotal}&nbsp;steps read
-      </p>
       <h2 id="wrap-heading" className="text-title text-balance">
         Post your review
       </h2>
+      <p className="whitespace-nowrap text-muted-foreground tabular-nums">
+        Wrap up&nbsp;·&nbsp;{stepsRead}&nbsp;of&nbsp;{stepsTotal}&nbsp;steps read
+      </p>
     </header>
   );
 }

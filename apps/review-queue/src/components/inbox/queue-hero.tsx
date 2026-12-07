@@ -22,7 +22,7 @@ export function UpNext({ entry, reason, now }: { entry: QueueEntry; reason: stri
       className="grid min-w-0 gap-4 rounded-xl border border-line-soft bg-card p-5"
     >
       <div className="grid gap-1">
-        <h2 className="text-eyebrow">Up next</h2>
+        <h2 className="caption-text text-fg-muted">Up next</h2>
         <p className="text-sm text-fg-muted text-pretty">{reason}</p>
       </div>
       <div className="grid min-w-0 gap-2">

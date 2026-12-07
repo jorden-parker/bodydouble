@@ -14,21 +14,22 @@ afterEach(() => {
 });
 
 describe("useCompanion", () => {
-  it("shows both regions and keeps them side by side on wide screens", () => {
+  it("shows the route and keeps the companion closed until it is asked for", () => {
     stubNarrow(false);
     const { result } = renderHook(() => useCompanion());
-    act(() => result.current.setSideOpen("left", true));
+    expect(result.current.regionOpen).toEqual({ left: true, right: false });
+    act(() => result.current.toggleSide("right"));
     expect(result.current.regionOpen).toEqual({ left: true, right: true });
   });
 
-  it("starts with both overlays closed on narrow screens and opens one at a time", () => {
+  it("keeps the route on narrow screens and closes only the companion overlay", () => {
     stubNarrow(true);
     const { result } = renderHook(() => useCompanion());
-    expect(result.current.regionOpen).toEqual({ left: false, right: false });
-    act(() => result.current.toggleSide("left"));
     expect(result.current.regionOpen).toEqual({ left: true, right: false });
     act(() => result.current.toggleSide("right"));
-    expect(result.current.regionOpen).toEqual({ left: false, right: true });
+    expect(result.current.regionOpen).toEqual({ left: true, right: true });
+    act(() => result.current.closeOverlays());
+    expect(result.current.regionOpen).toEqual({ left: true, right: false });
   });
 
   it("opens the companion on the Context view when a context view is asked for", () => {

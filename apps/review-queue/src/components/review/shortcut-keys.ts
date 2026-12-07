@@ -40,7 +40,7 @@ export const SHORTCUT_ROWS: ShortcutRow[] = [
   { keys: ["g", "o"], label: "Context: outline of this step's files", action: "open-outline" },
   { keys: ["g", "f"], label: "Context: every file in this PR's head", action: "open-files" },
   { keys: ["g", "m"], label: "Context: how the changes fit together", action: "open-map" },
-  { keys: ["g", "h"], label: "Hotspots in this step, in the path", action: "open-hotspots" },
+  { keys: ["g", "h"], label: "Hotspots in this step, on the wall label", action: "open-hotspots" },
   { keys: ["g", "g"], label: "Context: the PR's comments and your posts", action: "open-github" },
   { keys: ["b"], label: "Back from a jump", action: "back" },
   { keys: ["c"], label: "Note on the current chunk", action: "note" },

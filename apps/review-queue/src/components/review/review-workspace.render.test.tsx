@@ -135,7 +135,7 @@ describe("review workspace renders", () => {
   it("shows one progress indicator in the top bar, with the time left", async () => {
     await renderWorkspace();
     expect(screen.getAllByRole("progressbar", { name: "Steps read" })).toHaveLength(1);
-    expect(screen.getByText(/^0 of 3 · ~\d+ min left$/)).toBeTruthy();
+    expect(screen.getByText(/^0 of 3 read · ~\d+ min left$/)).toBeTruthy();
   });
 
   it("links the top bar to the pull request on GitHub without opening the menu", async () => {

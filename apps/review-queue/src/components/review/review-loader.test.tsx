@@ -53,6 +53,10 @@ function rail(): HTMLElement {
   return screen.getByRole("navigation", { name: "Review path" });
 }
 
+function stepHotspots(): HTMLElement {
+  return screen.getByRole("region", { name: "Hotspots in this step" });
+}
+
 function isRegionShown(name: string): boolean {
   const role = name === "Review path" ? "navigation" : "complementary";
   return screen.getByRole(role, { name, hidden: true }).closest(".hidden") === null;
@@ -162,7 +166,7 @@ describe("ReviewLoader", () => {
       await screen.findByText(/The model suggests reading client\.ts before types\.ts/),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Use that order" }));
-    expect(within(rail()).getByRole("button", { name: /1\. client\.ts/ })).toBeTruthy();
+    expect(within(rail()).getByRole("button", { name: /^Step 1: client\.ts/ })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Start with step 1/ }));
     expect(await screen.findByText(/The retry loop lives here/)).toBeTruthy();
     expect(screen.getByText("core, 2 lines")).toBeTruthy();
@@ -327,8 +331,9 @@ describe("ReviewLoader", () => {
     expect(isRegionShown("Review path")).toBe(false);
     await user.keyboard("{[}");
     expect(isRegionShown("Review path")).toBe(true);
-    await user.keyboard("{]}");
     expect(isRegionShown("Companion")).toBe(false);
+    await user.keyboard("{]}");
+    expect(isRegionShown("Companion")).toBe(true);
     await user.keyboard("\\");
     expect(isRegionShown("Review path")).toBe(false);
     expect(isRegionShown("Companion")).toBe(false);
@@ -355,14 +360,21 @@ describe("ReviewLoader", () => {
     const toolbar = await screen.findByRole("toolbar", { name: /selected lines/ });
     await user.click(within(toolbar).getByRole("button", { name: /Explain/ }));
     await screen.findByRole("region", { name: "Ask the model" });
-    await user.click(within(rail()).getByRole("button", { name: /2\. client\.ts/ }));
+    await user.click(within(rail()).getByRole("button", { name: /^Step 2: client\.ts/ }));
     expect(await screen.findByText("Step 2 of 3")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Ask the model" })).toBeTruthy();
   });
 
+  it("closes the open companion from its own close button", async () => {
+    const { user } = await renderReview();
+    await user.keyboard("{]}");
+    expect(isRegionShown("Companion")).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Close the companion" }));
+    expect(isRegionShown("Companion")).toBe(false);
+  });
+
   it("opens the hidden companion when a chat starts", async () => {
     const { user } = await renderReview(reviewPayload(), MODEL_ON);
-    await user.keyboard("{]}");
     expect(isRegionShown("Companion")).toBe(false);
     selectFirstLine("src/types.ts");
     const toolbar = await screen.findByRole("toolbar", { name: /selected lines/ });
@@ -461,7 +473,7 @@ describe("ReviewLoader", () => {
     const payload = reviewPayload(emptySession({ currentStepId: "core:src/client.ts:0" }));
     const churn = { ...payload.hotspots[0], id: "churn:src/client.ts", line: null, title: "Busy" };
     const { user } = await renderReview({ ...payload, hotspots: [churn] });
-    await user.click(within(rail()).getByRole("button", { name: /Busy/ }));
+    await user.click(within(stepHotspots()).getByRole("button", { name: /Busy/ }));
     const landed = document.querySelector("[aria-current=location]");
     expect(landed?.getAttribute("id")).toBe("line-src/client.ts-10");
   });
@@ -476,7 +488,7 @@ describe("ReviewLoader", () => {
       title: "Lockfile drift",
     };
     const { user } = await renderReview({ ...payload, hotspots: [drift] });
-    await user.click(within(rail()).getByRole("button", { name: /Lockfile drift/ }));
+    await user.click(within(stepHotspots()).getByRole("button", { name: /Lockfile drift/ }));
     const landed = document.querySelector("[aria-current=location]");
     expect(landed?.getAttribute("id")).toBe("line-pnpm-lock.yaml-1");
   });
@@ -612,12 +624,12 @@ describe("ReviewLoader", () => {
     });
   });
 
-  it("opens and ticks off hotspots from the path", async () => {
+  it("opens and ticks off hotspots from the step's wall label", async () => {
     const { api, user } = await renderReview();
     await user.keyboard("n");
     expect(await screen.findByText("Step 2 of 3")).toBeTruthy();
-    await user.click(within(rail()).getByRole("button", { name: /Debug output left in/ }));
-    const stepHotspots = within(rail()).getByRole("region", { name: "Hotspots in this step" });
+    const stepHotspots = screen.getByRole("region", { name: "Hotspots in this step" });
+    await user.click(within(stepHotspots).getByRole("button", { name: /Debug output left in/ }));
     await user.click(within(stepHotspots).getByTitle("Checked"));
     expect(api.actions()).toContainEqual({
       type: "hotspot-checked",
@@ -760,7 +772,7 @@ describe("ReviewLoader", () => {
     const { user } = await renderReview();
     await user.keyboard("?");
     expect(screen.getByText("Keyboard")).toBeTruthy();
-    expect(screen.getByText("Hotspots in this step, in the path")).toBeTruthy();
+    expect(screen.getByText("Hotspots in this step, on the wall label")).toBeTruthy();
     expect(screen.getByText("Context: the PR's comments and your posts")).toBeTruthy();
     await user.click(screen.getByText("Keyboard"));
     await user.keyboard("{Escape}");

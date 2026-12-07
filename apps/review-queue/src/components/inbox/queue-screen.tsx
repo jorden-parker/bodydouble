@@ -89,7 +89,7 @@ function Section({
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="text-eyebrow">
+        <h2 className="caption-text text-fg-muted">
           {title} <span className="tabular-nums text-fg-muted">({count})</span>
         </h2>
         {hint}

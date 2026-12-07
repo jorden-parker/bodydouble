@@ -16,7 +16,7 @@ describe("Progress", () => {
     const indicator = container.querySelector('[data-slot="progress-indicator"]');
     expect(indicator).not.toBeNull();
     const classes = (indicator as HTMLElement).classList;
-    expect(classes.contains("bg-whimsy")).toBe(true);
+    expect(classes.contains("bg-accent-ink")).toBe(true);
     expect(classes.contains("animate-shimmer")).toBe(false);
     expect(classes.contains("bg-primary")).toBe(false);
   });

@@ -10,7 +10,6 @@ import { ChangesView } from "./changes-view";
 import { FileView } from "./file-view";
 import { stepsDone } from "./progress";
 import { StepBar } from "./step-bar";
-import { StepHeader } from "./step-header";
 import { StepView, type StepViewContext } from "./step-view";
 import type { LoadFile } from "./use-file-lines";
 import type { OrientationState } from "./use-review";
@@ -28,17 +27,17 @@ type CentreProps = {
   onRetryOrientation: () => void;
 };
 
-function StepPage({ review, session, workspace, orientation, context }: CentreProps) {
+function StepPage({ review, session, workspace, context }: CentreProps) {
   if (workspace.showAll) {
     return (
       <div className="flex flex-col gap-8">
         <Button variant="ghost" className="self-start" onClick={() => workspace.setShowAll(false)}>
           <ArrowLeft /> One step at a time
         </Button>
-        {review.steps.map((step) => (
-          <div key={step.id} className="flex flex-col gap-3">
-            <h2 className="text-heading text-balance">{step.title}</h2>
-            <StepView step={step} context={context} />
+        {review.steps.map((step, index) => (
+          <div key={step.id} className="flex flex-col gap-4">
+            <h2 className="text-title text-balance wrap-anywhere">{step.title}</h2>
+            <StepView step={step} stepNumber={index + 1} context={context} />
           </div>
         ))}
       </div>
@@ -47,14 +46,8 @@ function StepPage({ review, session, workspace, orientation, context }: CentrePr
   const step = workspace.currentStep;
   if (!step) return <EmptyState>This PR has no file changes.</EmptyState>;
   return (
-    <div key={step.id} className="flex animate-step-enter flex-col gap-6">
-      <StepHeader
-        review={review}
-        session={session}
-        workspace={workspace}
-        orientation={orientation}
-      />
-      <StepView step={step} context={context} />
+    <div key={step.id} className="flex flex-col gap-10">
+      <StepView step={step} stepNumber={workspace.currentIndex + 1} context={context} />
       <StepBar review={review} session={session} workspace={workspace} />
     </div>
   );

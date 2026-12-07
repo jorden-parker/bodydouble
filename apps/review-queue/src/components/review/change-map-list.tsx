@@ -107,7 +107,7 @@ function PartsProgress({ sections }: { sections: MapSection[] }) {
         className="h-2 overflow-hidden rounded-pill bg-surface-3"
       >
         <div
-          className="h-full rounded-pill bg-neon-mint transition-[width] duration-calm motion-reduce:transition-none"
+          className="h-full rounded-pill bg-ink-mint transition-[width] duration-calm motion-reduce:transition-none"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -211,7 +211,7 @@ function MapThread({
     <section
       className={cn(
         "flex flex-col gap-1 rounded-xl border p-3 transition-colors duration-calm motion-reduce:transition-none",
-        hasCurrent ? "border-neon-blue/55 bg-surface-2" : "border-line-soft",
+        hasCurrent ? "border-accent-ink/55 bg-surface-2" : "border-line-soft",
       )}
     >
       <ThreadHeader section={section} open={open} onToggle={onToggle} />
@@ -440,7 +440,7 @@ function StationMark({
 }
 
 function stationColour(row: MapRow): string {
-  if (row.current) return "border-neon-blue bg-surface";
+  if (row.current) return "border-accent-ink bg-surface";
   if (row.done) return "border-ink-mint bg-tint-mint";
   return "border-fg-faint bg-surface";
 }

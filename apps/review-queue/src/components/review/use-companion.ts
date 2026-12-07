@@ -13,16 +13,14 @@ function isNarrow(): boolean {
   return window.matchMedia?.(NARROW_QUERY).matches ?? false;
 }
 
+const INITIAL_REGIONS: RegionOpen = { left: true, right: false };
+
 function withSideOpen(current: RegionOpen, side: PanelSide, isOpen: boolean): RegionOpen {
-  const other: PanelSide = side === "left" ? "right" : "left";
-  const closesOther = isOpen && isNarrow();
-  return { ...current, [side]: isOpen, [other]: closesOther ? false : current[other] };
+  return { ...current, [side]: isOpen };
 }
 
 export function useCompanion() {
-  const [open, setOpen] = useState<RegionOpen>(() =>
-    isNarrow() ? { left: false, right: false } : { left: true, right: true },
-  );
+  const [open, setOpen] = useState<RegionOpen>(INITIAL_REGIONS);
   const [tab, setTab] = useState<CompanionTab>("ask");
   const [contextView, setContextView] = useState<CompanionSection>("symbols");
 
@@ -61,7 +59,7 @@ export function useCompanion() {
   );
 
   const closeOverlays = useCallback(() => {
-    if (isNarrow()) setOpen({ left: false, right: false });
+    if (isNarrow()) setOpen((current) => ({ ...current, right: false }));
   }, []);
 
   return {

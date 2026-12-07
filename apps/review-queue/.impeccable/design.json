@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T00:00:00Z",
+  "title": "Design System: Review Queue",
+  "extensions": {
+    "colorMeta": {
+      "feature-wall": { "role": "primary", "displayName": "Feature Wall Teal", "canonical": "#0f5e63", "tonalRamp": ["#04181a", "#082f32", "#0b4a4e", "#0f5e63", "#2f8187", "#6fb0b4", "#b4d8da", "#e3f1f1"] },
+      "feature-wall-deep": { "role": "primary", "displayName": "Deep Wall Teal", "canonical": "#0b4a4e", "tonalRamp": ["#031213", "#062527", "#0b4a4e", "#0f5e63", "#2f8187", "#6fb0b4", "#b4d8da", "#e3f1f1"] },
+      "teal-ink": { "role": "primary", "displayName": "Teal Ink", "canonical": "#0f5e63 (light), #6fcdd1 (dark)", "tonalRamp": ["#04181a", "#082f32", "#0b4a4e", "#0f5e63", "#2f8187", "#6fcdd1", "#b4e6e8", "#e3f6f6"] },
+      "highlight-yellow": { "role": "secondary", "displayName": "Highlight Yellow", "canonical": "#f2c230", "tonalRamp": ["#3a2e04", "#6b5207", "#a07b0b", "#d4a31a", "#f2c230", "#f6d462", "#fae59a", "#fdf4cf"] },
+      "vermilion": { "role": "secondary", "displayName": "Vermilion", "canonical": "#e4572e", "tonalRamp": ["#3a1306", "#6b2410", "#b23a12", "#e4572e", "#ec7d5b", "#f2a58c", "#f8cdbf", "#fcebe5"] },
+      "gallery-white": { "role": "neutral", "displayName": "Gallery White", "canonical": "#f2f2ef (light), #141615 (dark)", "tonalRamp": ["#0e100f", "#141615", "#1b1e1d", "#555958", "#b9bbb6", "#d9d9d4", "#e9e9e5", "#f2f2ef"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#121212 (light), #eceeea (dark)", "tonalRamp": ["#121212", "#2a2c2b", "#3f4241", "#555958", "#666a69", "#8d9490", "#a9afab", "#eceeea"] }
+    },
+    "typographyMeta": {
+      "numeral-route-current": { "displayName": "Route numeral, current", "purpose": "The step you are in, in the route strip. 2.25rem on phones, 4.75rem from 64rem." },
+      "numeral-route": { "displayName": "Route numeral", "purpose": "Other stops on the route strip. 1.25rem on phones, 1.75rem from 64rem." },
+      "numeral-stop": { "displayName": "Stop numeral", "purpose": "The number hung beside each change. 1.5rem, 2.5rem in a stops container of 48rem or more." },
+      "title-wall": { "displayName": "Wall title", "purpose": "Step title on the teal wall. 2rem, 2.75rem in a centre container of 72rem or more." },
+      "title": { "displayName": "Title", "purpose": "Page titles on pages not yet rebuilt in the world." },
+      "heading": { "displayName": "Heading", "purpose": "Section heads and the PR title in the top bar." },
+      "body": { "displayName": "Body", "purpose": "Default reading text, 0.9375rem." },
+      "label": { "displayName": "Label", "purpose": "Small button text, counts, hints, 0.8125rem." },
+      "caption": { "displayName": "Caption", "purpose": "Short note beside a numeral, such as the hotspot count. Carries its own muted colour." },
+      "code": { "displayName": "Code", "purpose": "Diff lines in JetBrains Mono, 0.875rem at line height 1.75." }
+    },
+    "shadows": [
+      { "name": "lift", "value": "0 0 0 1px var(--line-soft), 0 6px 20px -6px rgb(18 18 18 / 0.18)", "purpose": "Overlays only: the phone companion and popovers. Dark: 0 0 0 1px var(--line), 0 10px 28px -8px rgb(0 0 0 / 0.7). Frames and buttons at rest have no shadow." }
+    ],
+    "motion": [
+      { "name": "ease-calm", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Default easing for state changes and step enters." },
+      { "name": "duration-calm", "value": "180ms", "purpose": "Step change, colour changes on numerals, frames and buttons." },
+      { "name": "ease-spring", "value": "cubic-bezier(0.34, 1.56, 0.64, 1)", "purpose": "Press feedback and pop; used sparingly." },
+      { "name": "t-fast / t-med", "value": "150ms / 200ms", "purpose": "Shared-token transitions on the app bar and the press utility." },
+      { "name": "reduced-motion", "value": "all transitions and animations off", "purpose": "prefers-reduced-motion: reduce disables every transition and animation." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px (viewport)" },
+      { "name": "lg", "value": "64rem / 1024px (viewport): route strip widens to 7.5rem, companion docks instead of overlaying, route numerals grow" },
+      { "name": "@3xl/centre", "value": "48rem (centre container): wall label splits into two columns above the stops" },
+      { "name": "@6xl/centre", "value": "72rem (centre container): wall label becomes a 23.5rem side column, wall title 2.75rem" },
+      { "name": "@3xl/stops", "value": "48rem (stops container): stop number moves beside its frame, numeral-stop 2.5rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action per screen, such as Next step.",
+      "html": "<button class=\"ds-btn-primary\">Next step</button>",
+      "css": ".ds-btn-primary { height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: var(--primary, #121212); color: var(--primary-foreground, #fff); font-family: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: color-mix(in oklab, var(--primary, #121212) 90%, transparent); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #0f5e63); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action with an ink border, such as Pause or the companion toggle.",
+      "html": "<button class=\"ds-btn-outline\">Pause</button>",
+      "css": ".ds-btn-outline { height: 40px; padding: 0 16px; border: 1px solid var(--text, #121212); border-radius: 999px; background: var(--surface, #fff); color: var(--text, #121212); font-family: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-outline:hover { background: var(--surface-2, #e9e9e5); } .ds-btn-outline:focus-visible { outline: 2px solid var(--ring, #0f5e63); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet navigation and tool actions: Back, GitHub, Previous.",
+      "html": "<button class=\"ds-btn-ghost\">Show whole PR</button>",
+      "css": ".ds-btn-ghost { height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--text-muted, #555958); font-family: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-ghost:hover { background: var(--surface-2, #e9e9e5); color: var(--text, #121212); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ring, #0f5e63); outline-offset: 2px; }"
+    },
+    {
+      "name": "Route Strip",
+      "kind": "nav",
+      "refersTo": "route-numeral-current",
+      "description": "The numerals are the navigation. Current is large teal, done carries a check, open hotspots carry the yellow underline, unvisited is faint.",
+      "html": "<nav class=\"ds-route\"><span class=\"ds-r ds-r-faint\">B</span><span class=\"ds-r ds-r-ink\">1<svg class=\"ds-check\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-r ds-r-current\">2</span><span class=\"ds-r ds-r-ink ds-r-hot\">3</span><span class=\"ds-r ds-r-faint\">4</span><span class=\"ds-r ds-r-faint\">W</span></nav>",
+      "css": ".ds-route { display: flex; flex-direction: column; align-items: center; width: 7.5rem; padding: 16px 0; background: var(--surface, #fff); border-right: 1px solid var(--line-soft, #d9d9d4); font-family: inherit; } .ds-r { position: relative; display: block; min-height: 44px; font-size: 1.75rem; line-height: 2.75rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; } .ds-r-faint { color: var(--text-faint, #666a69); } .ds-r-ink { color: var(--text, #121212); } .ds-r-current { font-size: 4.75rem; line-height: 5.75rem; letter-spacing: -0.03em; color: var(--accent-ink, #0f5e63); } .ds-r-hot { box-shadow: inset 0 -0.3em 0 var(--highlight, #f2c230); } .ds-check { position: absolute; top: 4px; left: 100%; color: var(--accent-ink, #0f5e63); }"
+    },
+    {
+      "name": "Wall Label",
+      "kind": "custom",
+      "refersTo": "wall-label",
+      "description": "The teal feature wall for the current step: title, summary, facts, hotspots, actions. Tokens re-point on the wall.",
+      "html": "<aside class=\"ds-wall\"><h2 class=\"ds-wall-title\">merge.ts</h2><p class=\"ds-wall-sum\">The main logic of the change. Read before readme.md, ky.ts, main.ts, which use it.</p><dl class=\"ds-facts\"><dt>Place</dt><dd>Step 2 of 4</dd><dt>Kind</dt><dd>core, 19 lines</dd></dl><h3 class=\"ds-wall-hot\">Hotspots</h3><p class=\"ds-wall-muted\">Nothing unusual spotted here.</p></aside>",
+      "css": ".ds-wall { box-sizing: border-box; width: 23.5rem; max-width: 100%; padding: 44px 36px; background: var(--wall, #0f5e63); color: var(--on-wall, #eff7f6); font-family: inherit; display: flex; flex-direction: column; gap: 28px; } .ds-wall-title { margin: 0; font-size: 2.75rem; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; } .ds-wall-sum { margin: 0; font-size: 1.125rem; line-height: 1.55; } .ds-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 20px; margin: 0; font-size: 0.9375rem; font-variant-numeric: tabular-nums; } .ds-facts dt { color: var(--on-wall-muted, #bcd6d5); } .ds-facts dd { margin: 0; font-weight: 600; } .ds-wall-hot { margin: 0; align-self: flex-start; padding: 0 2px 0.1em; font-size: 0.875rem; font-weight: 600; border-bottom: 0.2em solid var(--highlight, #f2c230); } .ds-wall-muted { margin: 0; color: var(--on-wall-muted, #bcd6d5); }"
+    },
+    {
+      "name": "Stop and Frame",
+      "kind": "card",
+      "refersTo": "stop-numeral-active",
+      "description": "A numbered change hung in a flat white frame. The active stop's number fills ink and its frame border turns ink.",
+      "html": "<div class=\"ds-stop\"><p class=\"ds-stop-num\"><span class=\"ds-n ds-n-active\">2.1</span></p><div class=\"ds-frame\"><div class=\"ds-hunk\">@@ 220 → 220 const deepMergeInternal</div><div class=\"ds-line ds-del\">- if (key === 'signal') {</div><div class=\"ds-line ds-add\">+ if (isRootSignal) {</div></div></div>",
+      "css": ".ds-stop { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: 24px; font-family: inherit; } .ds-stop-num { margin: 0; } .ds-n { display: inline-block; padding: 0 4px; font-size: 2.5rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums lining-nums; } .ds-n-active { background: var(--text, #121212); color: var(--bg, #f2f2ef); } .ds-frame { overflow-x: auto; border: 1px solid var(--text, #121212); background: var(--surface, #fff); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.875rem; line-height: 1.75; } .ds-hunk { padding: 6px 16px; background: var(--surface-2, #e9e9e5); color: var(--text-muted, #555958); } .ds-line { padding: 0 16px; white-space: pre; } .ds-add { background: var(--tint-mint, #e3f1ec); color: var(--ink-mint, #1f6b4a); } .ds-del { background: var(--tint-coral, #fbe7e1); color: var(--ink-coral, #b23a12); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Gallery Route",
+    "overview": "A review is a walk through rooms, drawn from exhibition wayfinding and wall labels. One step holds the screen. A deep teal wall label introduces it, and its changes hang beside it as numbered stops in white frames on a pale gallery ground. The reader always knows which room they are in (a large numeral), why it matters (the label), and what is left to check (yellow underlines). The numerals are the navigation: the route strip, the stop numbers and the keyboard all move room to room.\n\nThe mood is calm, exact and civic. Ink-black type, hairline frames with square corners, one saturated wall, and a highlighter yellow used the way a curator marks a plan. There is no ornament. Depth comes from colour fields (wall, ground, frame), not shadows. Pill buttons are the single soft shape in a square world, so they read as the things you press.\n\nThe world was built first on the review workspace (the PR page). The Queue, Settings, Brief and Wrap up pages use these tokens, this type and these buttons, but keep their earlier layouts. Their layouts are not part of the world yet.",
+    "keyCharacteristics": [
+      "One saturated surface, the teal feature wall, and everything else is gallery white, white frames and ink.",
+      "Numerals at weight 800 are the structure and the navigation.",
+      "Square 2px frames and hairlines; pill buttons.",
+      "Highlight yellow is a thick underline that means \"hotspot to check\", never a fill or a decoration.",
+      "Light and dark both ship; the wall stays the same teal in both.",
+      "Product terms stay as they are: step, hotspot, companion."
+    ],
+    "rules": [
+      { "name": "The Wall Scope Rule", "body": "Anything placed on the teal wall gets the `.wall` class and nothing else. `.wall` re-points the surface, line, text, ink, tint, primary, secondary, muted, accent, border, ring and severity tokens, so buttons, text and hotspot lists read correctly with no per-component overrides. Never hard-code on-wall colours in a component.", "section": "colors" },
+      { "name": "The One Wall Rule", "body": "One teal wall is on screen at a time: the label for the current step. Do not use the teal as a general brand fill, a header, or a card background.", "section": "colors" },
+      { "name": "The Highlighter Rule", "body": "Yellow only underlines. It marks a thing still to check (hotspot numerals, the Hotspots heading, open-hotspot stop numbers). On the wall the underline becomes a 0.2em bottom border so it survives the label's colour re-pointing. Once checked, the underline goes.", "section": "colors" },
+      { "name": "The Dark Wall Rule", "body": "In dark, the wall keeps its teal (#0f5e63 and #0b4a4e); grounds go to #141615, #0e100f and frames to #1b1e1d; ink goes to #eceeea, muted #a9afab, faint #8d9490; lines #4a514e and #2f3533. Teal ink lifts to #6fcdd1 and vermilion ink to #ff8f6b. Do not invert the wall.", "section": "colors" },
+      { "name": "The Numerals Are Furniture Rule", "body": "Numerals are always weight 800, tabular and lining (`tnum lnum`), and sized by the numeral utilities. Never set a numeral in regular weight or in a body size.", "section": "typography" },
+      { "name": "The No-Kicker Rule", "body": "There is no small label above a heading. Context goes in the wall label's facts list (Place: Step 2 of 4; Kind: core, 19 lines) beneath the title and summary.", "section": "typography" },
+      { "name": "The Size-Utility Naming Rule", "body": "The class-merge helper `cn` treats any custom `text-*` utility as a colour, so a custom font-size utility named `text-…` silently removes a text colour class next to it. Size utilities in this world do not start with `text-`: `numeral-route`, `numeral-route-current`, `numeral-stop`, `title-wall`. Name any new one the same way.", "section": "typography" },
+      { "name": "The Flat Frame Rule", "body": "A frame, label or button at rest has no shadow. Shadow is for overlays only.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do put anything that sits on the teal inside a `.wall` scope so the tokens re-point.",
+      "Do mark open hotspots with the yellow underline and name them in vermilion ink; remove both when checked.",
+      "Do use the numeral utilities for numbers that structure the page, and keep them 800, tabular, lining.",
+      "Do show done steps with a check mark in Teal Ink beside the numeral.",
+      "Do keep the wall label 23.5rem wide on wide screens and the wall title at 2.75rem (2rem below).",
+      "Do keep frames square (2px), flat and hairlined; buttons pill-shaped.",
+      "Do keep product words: step, hotspot, companion.",
+      "Do honour reduced motion (the stylesheet turns all transitions and animations off) and the 44px touch target.",
+      "Do name new custom font-size utilities without a `text-` prefix."
+    ],
+    "donts": [
+      "Don't put a kicker or eyebrow above a heading; put the context in the facts list.",
+      "Don't strike through done steps.",
+      "Don't use shadows on frames, labels or buttons at rest.",
+      "Don't use yellow as a fill, a background, or a decoration.",
+      "Don't make a second teal surface on screen, or use teal as a general brand colour.",
+      "Don't hard-code on-wall colours in a component; use the re-pointed tokens.",
+      "Don't invert the wall in dark.",
+      "Don't treat the Queue, Settings, Brief or Wrap up layouts as part of this world; they have not been rebuilt in it.",
+      "Don't import Neon Pond tokens or components into review-queue (the sibling app Tally still uses them and is out of scope)."
+    ]
+  }
+}

@@ -208,7 +208,7 @@ function LookOutFor({ hotspots, workspace }: { hotspots: Hotspot[]; workspace: W
     .slice(0, 3);
   return (
     <section aria-labelledby="look-out-heading" className="flex flex-col gap-2">
-      <h3 id="look-out-heading" className="text-eyebrow">
+      <h3 id="look-out-heading" className="caption-text text-fg-muted">
         Look out for
       </h3>
       {top.length === 0 ? (
@@ -233,16 +233,14 @@ export function BriefPage(props: BriefPageProps) {
   return (
     <article aria-labelledby="brief-heading" className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <p className="flex flex-wrap items-center gap-x-3 text-eyebrow">
-          <span>Brief</span>
-          {risk && <Badge variant="outline">{risk} risk</Badge>}
-          <span className="normal-case tracking-normal text-muted-foreground">
-            by {review.pr.author}
-          </span>
-        </p>
         <h2 id="brief-heading" className="text-title text-balance">
           <InlineMarkdown text={review.pr.title} />
         </h2>
+        <p className="flex flex-wrap items-center gap-x-3 text-muted-foreground">
+          <span>Brief</span>
+          {risk && <Badge variant="outline">{risk} risk</Badge>}
+          <span>by {review.pr.author}</span>
+        </p>
       </header>
       <ModelSummary
         review={review}

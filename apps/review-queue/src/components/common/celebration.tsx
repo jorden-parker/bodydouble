@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 const PIECES = 14;
-const COLORS = ["bg-whimsy-from", "bg-whimsy-via", "bg-whimsy-to"];
+const COLORS = ["bg-wall", "bg-highlight", "bg-alert"];
 
 export function Celebration() {
   return (

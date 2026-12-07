@@ -275,19 +275,20 @@ needs no git setup beyond `gh` and a missing login fails at once. Modules take a
 
 **Client** (`src/components/review/`). `review-loader.tsx` →
 `review-workspace.tsx`, which lays out three regions under one top bar
-(`workspace-top-bar.tsx`): the path rail (`path-rail.tsx`: Brief, every step in
-reading order, Wrap up), the centre (`centre.tsx`: `brief-page.tsx`, a step with
-`step-header.tsx` and `step-bar.tsx`, and `wrap-up-page.tsx`) and the companion
-(`companion.tsx`: Ask, Notes, Context). The Ask tab (`ask-panel.tsx`) is one
-thread per PR: each stored `AssistThread` is one exchange (its target, action
-and turns, kept in creation order in the session's `assistThreads`), and
-`use-assist.ts` shows them oldest first, each headed by its target chip. A typed
-question goes to the latest exchange when it has the same target on the same
-commit (`exchangeToContinue` in `assist-thread.ts`), otherwise it starts a new
-one; the quick verbs always start one. Every wait for the model renders
-`ModelWaitStatus` (`components/common/model-wait-status.tsx`, phases in plain
-words), and the model chips read `GET /api/model` through `useModelStatus`, at
-most every 15 s and not while the tab is hidden. "Ask Claude instead" opens
+(`workspace-top-bar.tsx`): the route strip (`route-strip.tsx`: Brief, every step
+as its number, Wrap up), the centre (`centre.tsx`: `brief-page.tsx`, a step with
+its `wall-label.tsx`, numbered stops from `stop-numbers.ts` and `step-bar.tsx`,
+and `wrap-up-page.tsx`) and the companion (`companion.tsx`: Ask, Notes,
+Context), which starts closed. The Ask tab (`ask-panel.tsx`) is one thread per
+PR: each stored `AssistThread` is one exchange (its target, action and turns,
+kept in creation order in the session's `assistThreads`), and `use-assist.ts`
+shows them oldest first, each headed by its target chip. A typed question goes
+to the latest exchange when it has the same target on the same commit
+(`exchangeToContinue` in `assist-thread.ts`), otherwise it starts a new one; the
+quick verbs always start one. Every wait for the model renders `ModelWaitStatus`
+(`components/common/model-wait-status.tsx`, phases in plain words), and the
+model chips read `GET /api/model` through `useModelStatus`, at most every 15 s
+and not while the tab is hidden. "Ask Claude instead" opens
 `ask-claude-dialog.tsx`, and `shouldEscalate` is sent only after the reader
 confirms. `notice-slot.tsx` shows one notice above the centre, and
 `command-palette.tsx` (⌘K) jumps anywhere. `goTo` takes a target whose line may
@@ -301,7 +302,7 @@ and `api.ts` is the only place that fetches. Pure logic is kept in non-hook
 modules (`hunk-index.ts`, `locate.ts`, `display-hotspots.ts`, `unfinished.ts`,
 `shortcut-keys.ts`, `step-order.ts`, `progress.ts`) and tested in node.
 `shortcut-keys.ts` is the one table of keys: the help dialog is generated from
-it. The chords `g h` (hotspots in the path rail) and `g g` (GitHub view) are
+it. The chords `g h` (hotspots on the wall label) and `g g` (GitHub view) are
 rows of that table, as are the other `g` chords that open a Context view.
 `src/components/inbox/` is the home page, the Queue. Every PR is one entry
 (`QueueEntry`, built in `inbox-data.ts` from review requests, the repositories
@@ -342,8 +343,10 @@ orientation (`attachIntents`, no model call).
 with `bunx shadcn@latest add <name>` and delete exports nothing uses so Fallow
 stays clean. Shared app pieces (`HintButton`, `PathLabel`, `AppDialog`,
 `EmptyState`, `Celebration`) live in `src/components/common/`. All colours,
-sizes and motion are tokens in `src/app/globals.css`, with dark mode following
-`prefers-color-scheme`; use those utilities instead of hex or arbitrary values.
+sizes and motion are tokens in `src/app/gallery-route.css` and
+`src/app/globals.css`, with dark mode following `prefers-color-scheme`; use
+those utilities instead of hex or arbitrary values. `DESIGN.md` records the
+rules, including why a size utility must not start with `text-`.
 
 Shared domain types are in `src/lib/types.ts`. Use the `@/` import alias for
 `src/`.

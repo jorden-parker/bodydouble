@@ -1,20 +1,18 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@bodydouble/neon-pond/neon-pond.css";
+@import "./gallery-route.css";
 
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.125rem;
   --primary: var(--text);
-  --primary-foreground: var(--bg);
   --accent: var(--surface-2);
-  --ring: var(--ink-blue);
-  --app-gradient: var(--neon-gradient);
-  --rail: var(--bg);
-  --marker: var(--neon-amber);
-  --marker-foreground: var(--on-neon);
+  --ring: var(--accent-ink);
+  --rail: var(--surface);
+  --marker: var(--highlight);
+  --marker-foreground: var(--on-highlight);
   --add: var(--tint-mint);
   --add-foreground: var(--ink-mint);
   --del: var(--tint-coral);
@@ -24,15 +22,12 @@
   --severity-low: var(--ink-blue);
   --callout: var(--surface-2);
   --callout-foreground: var(--text);
-  --whimsy-from: var(--ink-blue);
-  --whimsy-via: var(--ink-violet);
-  --whimsy-to: var(--ink-pink);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-display: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-hanken-grotesk), system-ui, sans-serif;
+  --font-display: var(--font-hanken-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --color-marker: var(--marker);
   --color-marker-foreground: var(--marker-foreground);
   --color-add: var(--add);
@@ -44,9 +39,6 @@
   --color-severity-low: var(--severity-low);
   --color-callout: var(--callout);
   --color-callout-foreground: var(--callout-foreground);
-  --color-whimsy-from: var(--whimsy-from);
-  --color-whimsy-via: var(--whimsy-via);
-  --color-whimsy-to: var(--whimsy-to);
   --color-canvas: var(--bg);
   --color-canvas-deep: var(--bg-deep);
   --color-fg: var(--text);
@@ -81,16 +73,18 @@
   --text-heading--font-weight: 600;
   --text-title: 2rem;
   --text-title--line-height: 1.15;
-  --text-title--font-weight: 600;
-  --text-title--letter-spacing: -0.04em;
+  --text-title--font-weight: 800;
+  --text-title--letter-spacing: -0.02em;
   --text-metric: 2rem;
   --text-metric--line-height: 1.2;
   --text-metric--font-weight: 600;
-  --text-code: 0.8125rem;
-  --text-code--line-height: 1.6;
+  --text-code: 0.875rem;
+  --text-code--line-height: 1.75;
   --text-code-inline: 0.92em;
   --text-code-inline--line-height: inherit;
   --container-panel-strip-compact: 3rem;
+  --container-route-strip: 7.5rem;
+  --container-wall-label: 23.5rem;
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-calm: 180ms;
@@ -173,12 +167,28 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
+@utility grid-cols-wall {
+  grid-template-columns: var(--container-wall-label) minmax(0, 1fr);
+}
+
+@utility grid-rows-fill {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@utility grid-cols-stop {
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+}
+
 @utility max-w-panel-overlay {
   max-width: calc(100vw - 2 * var(--container-panel-strip-compact));
 }
 
 @utility tab-2 {
   tab-size: 2;
+}
+
+@utility tab-4 {
+  tab-size: 4;
 }
 
 @utility grid-cols-keys {
@@ -195,10 +205,6 @@
 
 @utility max-h-dialog {
   max-height: 90vh;
-}
-
-@utility bg-whimsy {
-  background-image: var(--app-gradient);
 }
 
 .code-token {
@@ -319,9 +325,8 @@
     position: absolute;
     inset-inline: var(--s-2);
     bottom: 0;
-    height: 2px;
-    border-radius: var(--r-pill);
-    background: var(--app-gradient);
+    height: 3px;
+    background: var(--text);
   }
 
   .page-shell {
@@ -350,13 +355,6 @@
     margin-inline: calc(50% - 50vw);
     border-bottom: 1px solid var(--line-soft);
     background: var(--bg);
-  }
-  .page-band::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    @apply bg-dot-grid;
   }
   .page-band__inner {
     position: relative;
@@ -391,7 +389,7 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-size: var(--text-sm);
+    font-size: 0.9375rem;
     line-height: 1.5;
   }
   h1,
@@ -400,7 +398,16 @@
     @apply tracking-tight;
   }
   ::selection {
-    background-color: color-mix(in oklch, var(--foreground) 15%, transparent);
+    background-color: color-mix(in oklch, var(--highlight) 55%, transparent);
+    color: var(--text);
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--accent-ink);
+  }
+  a {
+    text-underline-offset: 0.2em;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

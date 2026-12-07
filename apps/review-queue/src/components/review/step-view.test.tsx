@@ -317,3 +317,49 @@ describe("StepView re-renders", () => {
     expect(vi.mocked(CodeLineComponent)).not.toHaveBeenCalled();
   });
 });
+
+describe("StepView stops", () => {
+  const HOTSPOT: DisplayHotspot = {
+    id: "error-handling:src/client.ts:10",
+    rule: "todo",
+    severity: "medium",
+    path: "src/client.ts",
+    line: 10,
+    title: "Error handling changed",
+    why: "A catch block changed.",
+  };
+
+  function renderNumbered(overrides: Partial<StepViewContext> = {}) {
+    const context = { ...contextFor(async () => fileLines()), ...overrides };
+    render(<StepView step={CLIENT_STEP} stepNumber={2} context={context} />);
+  }
+
+  it("numbers each change of the step as a stop of that step", () => {
+    renderNumbered();
+    expect(screen.getByText("2.1")).toBeTruthy();
+  });
+
+  it("shows no stop numbers outside the reading path", () => {
+    renderStep();
+    expect(screen.queryByText("2.1")).toBeNull();
+  });
+
+  it("says under the stop number how many hotspots are left to check there", () => {
+    renderNumbered({ hotspots: [HOTSPOT] });
+    expect(screen.getByText("1 hotspot")).toBeTruthy();
+  });
+
+  it("drops the hotspot count from a stop once its hotspots are checked", () => {
+    renderNumbered({ hotspots: [HOTSPOT], checkedHotspots: [HOTSPOT.id] });
+    expect(screen.queryByText("1 hotspot")).toBeNull();
+  });
+});
+
+describe("StepView line wrapping", () => {
+  it("wraps a long line inside its frame, so no code is cut off at the edge", () => {
+    renderStep();
+    const codeLine = screen.getByText(code("export function load(options: Options) {"));
+    expect(codeLine.classList.contains("whitespace-pre-wrap")).toBe(true);
+    expect(codeLine.closest(".w-max")).toBeNull();
+  });
+});

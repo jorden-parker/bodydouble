@@ -1,7 +1,9 @@
 "use client";
 
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef } from "react";
+import { X } from "lucide-react";
 import { cn } from "cn";
+import { Button } from "@/components/ui/button";
 import type { PreparedFile, ReviewPayload } from "@/lib/review/prepare";
 import type { Session } from "@/lib/session/store";
 import type { PullRequestRef, Step } from "@/lib/types";
@@ -13,10 +15,10 @@ import { NoticeSlot, noticesOf } from "./notice-slot";
 import { noteAnchorOf } from "./note-range";
 import { occurrencesOf } from "./occurrences";
 import { PanelResizeHandle } from "./panel-resize-handle";
-import { PathRail } from "./path-rail";
 import { PauseDialog } from "./pause-dialog";
 import { PostedToast } from "./posted-toast";
 import { ResumeCard } from "./resume-card";
+import { RouteStrip } from "./route-strip";
 import { SelectionToolbar } from "./selection-toolbar";
 import { ShortcutHelp } from "./shortcut-help";
 import { WorkspaceTopBar } from "./workspace-top-bar";
@@ -24,10 +26,10 @@ import { orderedSteps } from "./step-order";
 import { StartOverDialog } from "./start-over-dialog";
 import type { StepViewContext } from "./step-view";
 import { usePanelSizings, usePanelWidth } from "./use-panel-width";
+import { WallLabel } from "./wall-label";
 import type { OrientationState, useReview } from "./use-review";
 import { useReferenceCounts } from "./use-file-symbols";
 import { useWorkspace, type Workspace } from "./use-workspace";
-import type { PanelSide } from "./panel-width";
 
 type WorkspaceProps = {
   pullRequest: PullRequestRef;
@@ -62,39 +64,125 @@ function useRegionFocus(
   }, [isOpen, regionRef, fallbackRef]);
 }
 
-function RegionFrame({
-  side,
-  open,
-  sizing,
+function RouteFrame({
+  isOpen,
   regionRef,
-  label,
   children,
 }: {
-  side: PanelSide;
-  open: boolean;
-  sizing: Sizing;
+  isOpen: boolean;
   regionRef: RefObject<HTMLDivElement | null>;
-  label: string;
   children: ReactNode;
 }) {
-  const isLeft = side === "left";
   return (
     <div
       ref={regionRef}
       tabIndex={-1}
-      role={isLeft ? undefined : "complementary"}
-      aria-label={isLeft ? undefined : label}
-      style={{ width: sizing.width }}
       className={cn(
-        "relative min-h-0 min-w-0 flex-col bg-surface p-3 focus-visible:outline-none max-lg:absolute max-lg:inset-y-0 max-lg:z-30 max-lg:max-w-panel-overlay",
-        open ? "flex" : "hidden",
-        isLeft
-          ? "col-start-1 row-start-1 border-r border-line-soft max-lg:left-0"
-          : "col-start-3 row-start-1 border-l border-line-soft max-lg:right-0",
+        "col-start-1 row-start-1 min-h-0 w-14 flex-col border-r border-line-soft bg-surface focus-visible:outline-none lg:w-route-strip",
+        isOpen ? "flex" : "hidden",
       )}
     >
-      <PanelResizeHandle sizing={sizing} side={side} />
       {children}
+    </div>
+  );
+}
+
+function CompanionFrame({
+  isOpen,
+  sizing,
+  regionRef,
+  onClose,
+  children,
+}: {
+  isOpen: boolean;
+  sizing: Sizing;
+  regionRef: RefObject<HTMLDivElement | null>;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      {isOpen && (
+        <div
+          aria-hidden
+          onClick={onClose}
+          className="absolute inset-0 z-20 bg-black/50 lg:hidden"
+        />
+      )}
+      <div
+        ref={regionRef}
+        tabIndex={-1}
+        role="complementary"
+        aria-label="Companion"
+        style={{ width: sizing.width }}
+        className={cn(
+          "relative col-start-3 row-start-1 min-h-0 min-w-0 flex-col border-l border-line-soft bg-surface p-3 focus-visible:outline-none max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:max-w-panel-overlay max-lg:shadow-lift",
+          isOpen ? "flex" : "hidden",
+        )}
+      >
+        <PanelResizeHandle sizing={sizing} side="right" />
+        <div className="flex justify-end lg:hidden">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            <X aria-hidden /> Close the companion
+          </Button>
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}
+
+function hasWallLabel(workspace: Workspace): boolean {
+  const isReadingOneStep = workspace.page === "step" && !workspace.showAll;
+  const isOnThePath = !workspace.openFile && !workspace.showChanges;
+  return isReadingOneStep && isOnThePath && workspace.currentStep !== null;
+}
+
+function CentreFrame({
+  hasWall,
+  wall,
+  mainRef,
+  overlay,
+  children,
+}: {
+  hasWall: boolean;
+  wall: ReactNode;
+  mainRef: RefObject<HTMLElement | null>;
+  overlay: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="@container/centre relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col bg-background">
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto",
+          hasWall &&
+            "@6xl/centre:grid @6xl/centre:grid-cols-wall @6xl/centre:grid-rows-fill @6xl/centre:overflow-hidden",
+        )}
+      >
+        {hasWall && wall}
+        <main
+          id="main"
+          ref={mainRef}
+          tabIndex={-1}
+          className={cn(
+            "min-w-0 px-4 pt-4 pb-24 focus-visible:outline-none sm:px-8 sm:pt-6",
+            hasWall && "@6xl/centre:overflow-y-auto @6xl/centre:px-10 @6xl/centre:pt-0",
+          )}
+        >
+          <div
+            className={cn(
+              "mx-auto flex w-full min-w-0 flex-col gap-6",
+              hasWall ? "max-w-5xl @6xl/centre:pt-11" : "max-w-3xl",
+            )}
+          >
+            {children}
+          </div>
+        </main>
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
+        {overlay}
+      </div>
     </div>
   );
 }
@@ -274,53 +362,48 @@ export function ReviewWorkspace({
     <div className="grid min-h-0 flex-1 grid-rows-shell">
       <WorkspaceTopBar review={review} session={session} workspace={workspace} />
       <div className="relative grid min-h-0 grid-cols-workspace">
-        <RegionFrame
-          side="left"
-          open={workspace.regionOpen.left}
-          sizing={sizings.left}
-          regionRef={railRef}
-          label="Review path"
-        >
-          <PathRail review={review} session={session} workspace={workspace} />
-        </RegionFrame>
-        <div className="relative col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col bg-canvas-deep">
-          <main
-            id="main"
-            ref={mainRef}
-            tabIndex={-1}
-            className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 pb-24 focus-visible:outline-none sm:px-8"
-          >
-            <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6">
-              <NoticeSlot notices={notices} />
-              <CentreBody
-                payload={payload}
-                review={review}
-                session={session}
-                workspace={workspace}
-                orientation={orientation}
-                context={context}
-                loadFile={workspace.loadFile}
-                onRetryOrientation={controls.retryOrientation}
-              />
-            </div>
-          </main>
-          <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
+        <RouteFrame isOpen={workspace.regionOpen.left} regionRef={railRef}>
+          <RouteStrip review={review} session={session} workspace={workspace} />
+        </RouteFrame>
+        <CentreFrame
+          hasWall={hasWallLabel(workspace)}
+          wall={
+            <WallLabel
+              review={review}
+              session={session}
+              workspace={workspace}
+              orientation={orientation}
+            />
+          }
+          mainRef={mainRef}
+          overlay={
             <JumpTrail
               jumps={session.jumps}
               onBack={workspace.back}
               onClear={workspace.clearJumps}
             />
-          </div>
-        </div>
-        <RegionFrame
-          side="right"
-          open={workspace.regionOpen.right}
+          }
+        >
+          <NoticeSlot notices={notices} />
+          <CentreBody
+            payload={payload}
+            review={review}
+            session={session}
+            workspace={workspace}
+            orientation={orientation}
+            context={context}
+            loadFile={workspace.loadFile}
+            onRetryOrientation={controls.retryOrientation}
+          />
+        </CentreFrame>
+        <CompanionFrame
+          isOpen={workspace.regionOpen.right}
           sizing={sizings.right}
           regionRef={companionRef}
-          label="Companion"
+          onClose={() => workspace.setSideOpen("right", false)}
         >
           <Companion review={review} session={session} workspace={workspace} />
-        </RegionFrame>
+        </CompanionFrame>
       </div>
       <WorkspaceSelectionToolbar workspace={workspace} />
       <Dialogs review={review} session={session} workspace={workspace} />

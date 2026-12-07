@@ -1,0 +1,337 @@
+/* Gallery Route: review-queue's own visual world. Imported after tailwindcss; holds no imports itself. */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f2f2ef;
+  --bg-deep: #e9e9e5;
+  --surface: #ffffff;
+  --surface-2: #e9e9e5;
+  --surface-3: #dcdcd7;
+  --line: #b9bbb6;
+  --line-soft: #d9d9d4;
+  --text: #121212;
+  --text-muted: #555958;
+  --text-faint: #666a69;
+
+  --wall: #0f5e63;
+  --wall-deep: #0b4a4e;
+  --on-wall: #eff7f6;
+  --on-wall-muted: #bcd6d5;
+  --on-wall-line: #4d8b8f;
+  --accent-ink: #0f5e63;
+  --highlight: #f2c230;
+  --highlight-depth: 0.3em;
+  --on-highlight: #121212;
+  --alert: #e4572e;
+  --alert-ink: #b23a12;
+
+  --ink-mint: #1f6b4a;
+  --ink-coral: var(--alert-ink);
+  --ink-amber: #7a5a00;
+  --tint-mint: #e3f1ec;
+  --tint-coral: #fbe7e1;
+  --tint-amber: #fbefc4;
+  --tint-wall: #dcebea;
+  --ink-blue: #1e5a8a;
+  --ink-pink: #9c2f5f;
+  --ink-violet: #5b3f99;
+  --tint-blue: #dfeaf3;
+  --tint-pink: #f5e1ea;
+  --tint-violet: #e8e2f4;
+
+  --lift: 0 0 0 1px var(--line-soft), 0 6px 20px -6px rgb(18 18 18 / 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --bg: #141615;
+    --bg-deep: #0e100f;
+    --surface: #1b1e1d;
+    --surface-2: #232726;
+    --surface-3: #2c3130;
+    --line: #4a514e;
+    --line-soft: #2f3533;
+    --text: #eceeea;
+    --text-muted: #a9afab;
+    --text-faint: #8d9490;
+
+    --wall: #0f5e63;
+    --wall-deep: #0b4a4e;
+    --accent-ink: #6fcdd1;
+    --alert-ink: #ff8f6b;
+    --highlight-depth: 0.14em;
+
+    --ink-mint: #7fd1a8;
+    --ink-amber: #f2c230;
+    --tint-mint: #17332a;
+    --tint-coral: #3d2019;
+    --tint-amber: #3a3010;
+    --tint-wall: #143436;
+    --ink-blue: #8fc1ea;
+    --ink-pink: #f0a3c4;
+    --ink-violet: #c0aaf0;
+    --tint-blue: #16293a;
+    --tint-pink: #3a1c2a;
+    --tint-violet: #292040;
+
+    --lift: 0 0 0 1px var(--line), 0 10px 28px -8px rgb(0 0 0 / 0.7);
+  }
+}
+
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 4px;
+  --r-xl: 4px;
+  --r-pill: 999px;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 150ms;
+  --t-med: 200ms;
+
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary-foreground: var(--surface);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-muted);
+  --accent-foreground: var(--text);
+  --destructive: var(--alert-ink);
+  --border: var(--line-soft);
+  --input: var(--line);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-wall: var(--wall);
+  --color-wall-deep: var(--wall-deep);
+  --color-on-wall: var(--on-wall);
+  --color-on-wall-muted: var(--on-wall-muted);
+  --color-on-wall-line: var(--on-wall-line);
+  --color-accent-ink: var(--accent-ink);
+  --color-highlight: var(--highlight);
+  --color-on-highlight: var(--on-highlight);
+  --color-alert: var(--alert);
+  --color-alert-ink: var(--alert-ink);
+  --color-ink-mint: var(--ink-mint);
+  --color-ink-coral: var(--ink-coral);
+  --color-ink-amber: var(--ink-amber);
+  --color-tint-mint: var(--tint-mint);
+  --color-tint-coral: var(--tint-coral);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-wall: var(--tint-wall);
+  --color-ink-blue: var(--ink-blue);
+  --color-ink-pink: var(--ink-pink);
+  --color-ink-violet: var(--ink-violet);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-pink: var(--tint-pink);
+  --color-tint-violet: var(--tint-violet);
+  --shadow-lift: var(--lift);
+}
+
+@utility caption-text {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+@utility numeral-route {
+  font-size: 1.25rem;
+  line-height: 2.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  @media (width >= 64rem) {
+    font-size: 1.75rem;
+  }
+}
+
+@utility numeral-route-current {
+  font-size: 2.25rem;
+  line-height: 3.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+  @media (width >= 64rem) {
+    font-size: 4.75rem;
+    line-height: 5.75rem;
+  }
+}
+
+@utility numeral-stop {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  @container stops (width >= 48rem) {
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+}
+
+@utility title-wall {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  @container centre (width >= 72rem) {
+    font-size: 2.75rem;
+    line-height: 1.05;
+  }
+}
+
+@utility underline-highlight {
+  box-shadow: inset 0 calc(-1 * var(--highlight-depth)) 0 var(--highlight);
+}
+
+@utility press {
+  transition: transform var(--t-fast) var(--ease-spring);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* The feature wall re-points the tokens, so every component hung on it reads in the wall's own colours. */
+  .wall {
+    --bg: var(--wall);
+    --surface: var(--wall);
+    --surface-2: var(--wall-deep);
+    --surface-3: var(--wall-deep);
+    --line: var(--on-wall-line);
+    --line-soft: var(--on-wall-line);
+    --text: var(--on-wall);
+    --text-muted: var(--on-wall-muted);
+    --text-faint: var(--on-wall-muted);
+    --accent-ink: var(--on-wall);
+    --alert-ink: #ffc9b8;
+    --ink-mint: #a9e5c8;
+    --ink-coral: #ffc9b8;
+    --ink-amber: var(--highlight);
+    --ink-blue: #b9dcf5;
+    --tint-mint: var(--wall-deep);
+    --tint-coral: var(--wall-deep);
+    --tint-amber: var(--wall-deep);
+    --tint-blue: var(--wall-deep);
+    --tint-wall: var(--wall-deep);
+
+    --background: var(--wall);
+    --foreground: var(--on-wall);
+    --card: var(--wall);
+    --card-foreground: var(--on-wall);
+    --primary: var(--on-wall);
+    --primary-foreground: var(--wall);
+    --secondary: var(--wall-deep);
+    --secondary-foreground: var(--on-wall);
+    --muted: var(--wall-deep);
+    --muted-foreground: var(--on-wall-muted);
+    --accent: var(--wall-deep);
+    --accent-foreground: var(--on-wall);
+    --destructive: #ffc9b8;
+    --border: var(--on-wall-line);
+    --input: var(--on-wall-line);
+    --ring: var(--on-wall);
+    --severity-high: #ffc9b8;
+    --severity-medium: var(--highlight);
+    --severity-low: #b9dcf5;
+    --callout: var(--wall-deep);
+    --callout-foreground: var(--on-wall);
+    --add-foreground: #a9e5c8;
+    --del-foreground: #ffc9b8;
+
+    background: var(--wall);
+    color: var(--on-wall);
+    scrollbar-color: var(--on-wall-line) transparent;
+  }
+  .wall .underline-highlight {
+    padding-bottom: 0.1em;
+    border-bottom: 0.2em solid var(--highlight);
+    box-shadow: none;
+  }
+  .wall ::selection {
+    background-color: var(--highlight);
+    color: var(--on-highlight);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

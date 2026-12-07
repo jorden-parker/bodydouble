@@ -5,7 +5,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { cn } from "cn";
 import { PathLabel } from "@/components/common/path-label";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { plural } from "@/lib/plural";
 import type { AssistAction } from "@/lib/assist-protocol";
 import type { PreparedFile } from "@/lib/review/prepare";
 import type {
@@ -30,6 +30,7 @@ import { isInTarget, isSameLine, lineElementId, noteTargetOf, type LineTarget } 
 import { NoteComposer } from "./note-composer";
 import { occurrenceAt, type Occurrences } from "./occurrences";
 import { ReferenceLens } from "./reference-lens";
+import { numberStops } from "./stop-numbers";
 import { useFileLines, type FileLoad, type LoadFile } from "./use-file-lines";
 
 export type StepViewContext = {
@@ -132,7 +133,7 @@ function FileHeader({
   wholeFileToggle: WholeFileToggle;
 }) {
   return (
-    <div className="sticky top-0 z-10 flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft bg-card px-4 py-2 font-sans">
+    <div className="sticky top-0 z-10 flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-fg bg-background py-2 font-sans">
       <span className="flex min-w-0 flex-1 basis-48 items-center gap-2">
         {file.status === "renamed" && file.oldPath && (
           <>
@@ -164,6 +165,39 @@ function FileHeader({
 }
 
 const NO_IDS: string[] = [];
+const NO_STOPS: ReadonlyMap<string, string> = new Map();
+const FRAME_CLASSES = "min-w-0 overflow-hidden border bg-surface font-mono text-code";
+const STOP_ROW_CLASSES = "grid gap-x-6 gap-y-2 @3xl/stops:grid-cols-stop";
+const FRAME_COLUMN_CLASSES = "@3xl/stops:col-start-2";
+
+function StopNumber({
+  stop,
+  isActive,
+  openHotspots,
+}: {
+  stop: string;
+  isActive: boolean;
+  openHotspots: number;
+}) {
+  return (
+    <p className="flex items-baseline gap-3 @3xl/stops:flex-col @3xl/stops:gap-2">
+      <span
+        className={cn(
+          "self-start px-1 numeral-stop transition-colors duration-calm",
+          isActive && "bg-fg text-background",
+          !isActive && openHotspots > 0 && "underline-highlight",
+        )}
+      >
+        {stop}
+      </span>
+      {openHotspots > 0 && (
+        <span className="caption-text whitespace-nowrap text-alert-ink">
+          {plural(openHotspots, "hotspot")}
+        </span>
+      )}
+    </p>
+  );
+}
 
 function HunkBlock({
   file,
@@ -172,6 +206,7 @@ function HunkBlock({
   context,
   lenses,
   annotations,
+  stops,
 }: {
   file: PreparedFile;
   hunkIndex: number;
@@ -179,6 +214,7 @@ function HunkBlock({
   context: StepViewContext;
   lenses: Map<number, ReferenceCount>;
   annotations: LineAnnotations;
+  stops: ReadonlyMap<string, string>;
 }) {
   const hunk = file.hunks[hunkIndex];
   const tokensByLine = useMemo(() => {
@@ -187,57 +223,67 @@ function HunkBlock({
   }, [file.highlighted, hunk, hunkIndex]);
   const id = hunkElementId(file.path, hunkIndex);
   const active = anchored && context.activeHunkId === id;
+  const stop = anchored ? stops.get(id) : undefined;
+  const openHotspots = hunk.lines
+    .flatMap((line) => linesAt(annotations.hotspots, file.path, line.newLine))
+    .filter((hotspot) => !context.checkedHotspots.includes(hotspot.id)).length;
   const showReferences = ({ name, line, character }: ReferenceCount) =>
     context.handlers.onShowReferences({ name, path: file.path, line, character, side: "new" });
   return (
-    <div
-      id={anchored ? id : undefined}
-      className={cn(
-        "scroll-mt-24 border-l-2 transition-colors duration-calm",
-        active ? "border-primary" : "border-transparent",
-      )}
-    >
-      <div className="bg-muted px-4 py-1.5 text-muted-foreground text-pretty">
-        @@ {hunk.oldStart} → {hunk.newStart} {hunk.header}
-      </div>
-      {hunk.lines.map((line, lineIndex) => {
-        const target = noteTargetOf(file.path, line);
-        const composer = isComposingAt(context.composer, target) ? context.composer : null;
-        const landed = isLandedAt(context.landed, target);
-        const lens = lensAt(lenses, line.newLine);
-        const hotspots = linesAt(annotations.hotspots, file.path, line.newLine);
-        return (
-          <div key={lineIndex}>
-            {lens && (
-              <ReferenceLens reference={lens} lineText={line.text} onShow={showReferences} />
-            )}
-            <CodeLine
-              path={file.path}
-              hunkIndex={hunkIndex}
-              lineIndex={lineIndex}
-              line={line}
-              tokens={tokensByLine[lineIndex]}
-              linked={file.navigable}
-              hotspots={hotspots}
-              checkedHotspots={hotspots.length > 0 ? context.checkedHotspots : NO_IDS}
-              notes={notesOn(annotations, file.path, line)}
-              threadCount={linesAt(annotations.threads, file.path, line.newLine).length}
-              onOpenThreads={context.handlers.onOpenConversation}
-              elementId={anchored && target ? lineElementId(target) : undefined}
-              landed={landed ? context.landed : null}
-              occurrence={occurrenceAt(context.occurrences, file.path, line.newLine)}
-              occurrenceName={context.occurrences?.name ?? null}
-              handlers={context.handlers}
-            />
-            {composer && (
-              <NoteComposer
-                onSave={(tag, body) => context.handlers.onSaveNote(composer, tag, body)}
-                onCancel={context.handlers.onCancelNote}
-              />
-            )}
+    <div id={anchored ? id : undefined} className={cn("scroll-mt-24", STOP_ROW_CLASSES)}>
+      {stop && <StopNumber stop={stop} isActive={active} openHotspots={openHotspots} />}
+      <div
+        className={cn(
+          FRAME_CLASSES,
+          FRAME_COLUMN_CLASSES,
+          "transition-colors duration-calm",
+          active ? "border-fg" : "border-line-soft",
+        )}
+      >
+        <div className="min-w-0">
+          <div className="bg-muted px-4 py-1.5 text-muted-foreground wrap-anywhere">
+            @@ {hunk.oldStart} → {hunk.newStart} {hunk.header}
           </div>
-        );
-      })}
+          {hunk.lines.map((line, lineIndex) => {
+            const target = noteTargetOf(file.path, line);
+            const composer = isComposingAt(context.composer, target) ? context.composer : null;
+            const landed = isLandedAt(context.landed, target);
+            const lens = lensAt(lenses, line.newLine);
+            const hotspots = linesAt(annotations.hotspots, file.path, line.newLine);
+            return (
+              <div key={lineIndex}>
+                {lens && (
+                  <ReferenceLens reference={lens} lineText={line.text} onShow={showReferences} />
+                )}
+                <CodeLine
+                  path={file.path}
+                  hunkIndex={hunkIndex}
+                  lineIndex={lineIndex}
+                  line={line}
+                  tokens={tokensByLine[lineIndex]}
+                  linked={file.navigable}
+                  hotspots={hotspots}
+                  checkedHotspots={hotspots.length > 0 ? context.checkedHotspots : NO_IDS}
+                  notes={notesOn(annotations, file.path, line)}
+                  threadCount={linesAt(annotations.threads, file.path, line.newLine).length}
+                  onOpenThreads={context.handlers.onOpenConversation}
+                  elementId={anchored && target ? lineElementId(target) : undefined}
+                  landed={landed ? context.landed : null}
+                  occurrence={occurrenceAt(context.occurrences, file.path, line.newLine)}
+                  occurrenceName={context.occurrences?.name ?? null}
+                  handlers={context.handlers}
+                />
+                {composer && (
+                  <NoteComposer
+                    onSave={(tag, body) => context.handlers.onSaveNote(composer, tag, body)}
+                    onCancel={context.handlers.onCancelNote}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
@@ -271,12 +317,14 @@ function FileBody({
   context,
   wholeFile,
   annotations,
+  stops,
 }: {
   file: PreparedFile;
   stepFile: StepFile;
   context: StepViewContext;
   wholeFile: boolean;
   annotations: LineAnnotations;
+  stops: ReadonlyMap<string, string>;
 }) {
   const { load, request } = useFileLines(context.loadFile, file.path);
   const lenses = useMemo(
@@ -296,39 +344,43 @@ function FileBody({
     request();
   };
   return (
-    <div className="animate-step-enter overflow-x-auto font-mono text-code">
-      <div className="w-max min-w-full">
-        {layout.map((item) =>
-          item.kind === "hunk" ? (
-            <HunkBlock
-              key={`hunk:${item.index}`}
-              file={file}
-              hunkIndex={item.index}
-              anchored={stepFile.hunkIndexes.includes(item.index)}
-              context={context}
-              lenses={lenses}
-              annotations={annotations}
-            />
-          ) : (
-            <ContextGapView
-              key={`gap:${item.gap.from}`}
-              gap={item.gap}
-              open={isOpen(item.gap.from)}
-              load={load}
-              onExpand={() => expand(item.gap.from)}
-              path={file.path}
-              landed={context.landed}
-              linked={file.navigable}
-              handlers={context.handlers}
-            />
-          ),
-        )}
-        {anyOpen && load.lines?.truncated && (
-          <p className="px-4 py-2 font-sans text-sm text-muted-foreground">
-            The file is cut at 300 KB.
-          </p>
-        )}
-      </div>
+    <div className="flex flex-col gap-3">
+      {layout.map((item) =>
+        item.kind === "hunk" ? (
+          <HunkBlock
+            key={`hunk:${item.index}`}
+            file={file}
+            hunkIndex={item.index}
+            anchored={stepFile.hunkIndexes.includes(item.index)}
+            context={context}
+            lenses={lenses}
+            annotations={annotations}
+            stops={stops}
+          />
+        ) : (
+          <div key={`gap:${item.gap.from}`} className={STOP_ROW_CLASSES}>
+            <div className={cn(FRAME_CLASSES, FRAME_COLUMN_CLASSES, "border-line-soft")}>
+              <div className="min-w-0">
+                <ContextGapView
+                  gap={item.gap}
+                  open={isOpen(item.gap.from)}
+                  load={load}
+                  onExpand={() => expand(item.gap.from)}
+                  path={file.path}
+                  landed={context.landed}
+                  linked={file.navigable}
+                  handlers={context.handlers}
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      )}
+      {anyOpen && load.lines?.truncated && (
+        <p className={cn(STOP_ROW_CLASSES, "text-sm text-muted-foreground")}>
+          <span className={FRAME_COLUMN_CLASSES}>The file is cut at 300 KB.</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -338,11 +390,13 @@ function FileBlock({
   context,
   collapsed,
   annotations,
+  stops,
 }: {
   stepFile: StepFile;
   context: StepViewContext;
   collapsed: boolean;
   annotations: LineAnnotations;
+  stops: ReadonlyMap<string, string>;
 }) {
   const [expanded, setExpanded] = useState(!collapsed);
   const [wholeFile, setWholeFile] = useState(false);
@@ -355,19 +409,23 @@ function FileBlock({
       ? { wholeFile, onToggle: () => setWholeFile(!wholeFile) }
       : null;
   return (
-    <Card className="gap-0 overflow-clip p-0 sm:p-0">
+    <section className="flex animate-step-enter flex-col gap-4">
       <FileHeader file={file} onAskFile={context.onAskFile} wholeFileToggle={wholeFileToggle} />
       {!expanded ? (
-        <Button
-          variant="ghost"
-          onClick={() => setExpanded(true)}
-          className="h-auto w-full justify-start rounded-none px-4 py-3 font-normal text-muted-foreground"
-        >
-          <ChevronRight /> Collapsed: usually safe to skim. Show anyway
-        </Button>
+        <div className={STOP_ROW_CLASSES}>
+          <Button
+            variant="soft"
+            onClick={() => setExpanded(true)}
+            className={cn(FRAME_COLUMN_CLASSES, "h-auto justify-start py-3 font-normal")}
+          >
+            <ChevronRight /> Collapsed: usually safe to skim. Show anyway
+          </Button>
+        </div>
       ) : empty ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">
-          {file.binary ? "Binary file." : "No content changes (rename or mode change)."}
+        <p className={cn(STOP_ROW_CLASSES, "text-sm text-muted-foreground")}>
+          <span className={FRAME_COLUMN_CLASSES}>
+            {file.binary ? "Binary file." : "No content changes (rename or mode change)."}
+          </span>
         </p>
       ) : (
         <FileBody
@@ -376,22 +434,29 @@ function FileBlock({
           context={context}
           wholeFile={wholeFile}
           annotations={annotations}
+          stops={stops}
         />
       )}
-    </Card>
+    </section>
   );
 }
 
 export const StepView = memo(function StepView({
   step,
+  stepNumber,
   context,
 }: {
   step: Step;
+  stepNumber?: number;
   context: StepViewContext;
 }) {
   const annotations = useMemo(() => annotationsOf(context), [context]);
+  const stops = useMemo(
+    () => (stepNumber === undefined ? NO_STOPS : numberStops(step, stepNumber)),
+    [step, stepNumber],
+  );
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container/stops flex flex-col gap-10">
       {step.files.map((stepFile) => (
         <FileBlock
           key={`${step.id}:${stepFile.path}`}
@@ -399,6 +464,7 @@ export const StepView = memo(function StepView({
           context={context}
           collapsed={step.role === "generated"}
           annotations={annotations}
+          stops={stops}
         />
       ))}
     </div>
