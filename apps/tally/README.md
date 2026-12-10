@@ -19,15 +19,18 @@ the reviews you submitted on them and the repos you reviewed in. Merged and
 reviewed PRs are counted per repo too. An epic is listed only when you finished
 one of its stories in the dates, or have one in progress while the dates include
 today, and its share counts only those stories. Under the totals are three
-groups of averages. **Weekly averages** divide PRs merged, PRs reviewed,
-tickets, reviews submitted, points and lines changed by the weeks of the period
-that have passed, so a quarter still running is averaged up to today. **Per
-item** gives lines and files per PR, points per ticket, reviews per reviewed PR
-and the average cycle times, leaving out PRs with no size and tickets with no
-estimate. **Activity** gives the days you merged, reviewed or finished
-something, how much per active day, PRs reviewed per PR merged and the busiest
-day. Each Shortcut epic you own stories in is listed with the share of the
-epic's stories you have finished and have in progress.
+groups of averages, all in whole numbers: an average between two numbers is
+shown as a range, such as "1 to 2", and from 10 up it is rounded. **Typical
+pace** gives PRs merged, PRs reviewed, tickets, reviews submitted, points and
+lines changed a week, or a month for anything under one a week. It averages over
+the days of the period that have passed, so a quarter still running is averaged
+up to today. **Per item** gives lines and files per PR, points per ticket,
+reviews per reviewed PR and the average cycle times, leaving out PRs with no
+size and tickets with no estimate. **Activity** gives the days you merged,
+reviewed or finished something, how much per active day, PRs reviewed per PR
+merged (or the other way round when you merged more) and the busiest day. Each
+Shortcut epic you own stories in is listed with the share of the epic's stories
+you have finished and have in progress.
 
 Use **Add condition** in the filters bar to narrow the log: title contains,
 title does not contain, in epic named (type part of the name; known epics are

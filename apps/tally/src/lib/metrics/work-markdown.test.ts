@@ -88,9 +88,9 @@ describe("workMarkdown", () => {
 
 ## Averages
 
-- Weekly averages: PRs merged 0.2 · PRs reviewed 0.0 · Tickets done 0.2 · Reviews submitted 0.0 · Points 0.7 · Lines changed 35.0 · Averaged over 30 days (4.3 weeks)
-- Per item: Lines per PR 150.0 · Files per PR 4.0 · Points per ticket 3.0 · Reviews per reviewed PR — · Average PR cycle 2 days · Average ticket cycle 2 days
-- Activity: Active days 1 · Things per active day 2.0 · PRs reviewed per PR merged 0.0 · Busiest day 2026-10-29 with 2 things
+- Typical pace: PRs merged 1 a month · PRs reviewed 0 a week · Tickets done 1 a month · Reviews submitted 0 a week · Points 3 a month · Lines changed 35 a week · Averaged over 30 days (4.3 weeks)
+- Per item: Lines per PR 150 · Files per PR 4 · Points per ticket 3 · Reviews per reviewed PR — · Average PR cycle 2 days · Average ticket cycle 2 days
+- Activity: Active days 1 · Things per active day 2 · PRs merged per PR reviewed — · Busiest day 2026-10-29 with 2 things
 
 ## PRs merged (1)
 
@@ -122,11 +122,33 @@ None
 `);
   });
 
-  it("leaves the weekly averages unknown for a period that has not started", () => {
+  it("gives each pace in whole numbers, by the month when under one a week", () => {
+    const report = makeWorkReport();
+    const markdown = workMarkdown({
+      ...report,
+      daysCounted: 28,
+      totals: {
+        ...report.totals,
+        prsMerged: 3,
+        prsReviewed: 6,
+        ticketsCompleted: 8,
+        points: 46,
+        additions: 1000,
+        deletions: 3,
+      },
+    });
+
+    expect(markdown).toContain(
+      "- Typical pace: PRs merged 3 to 4 a month · PRs reviewed 1 to 2 a week · Tickets done 2 a week · Reviews submitted 0 a week · Points 12 a week · Lines changed 251 a week · ",
+    );
+    expect(markdown).toContain(" · PRs reviewed per PR merged 2 · ");
+  });
+
+  it("leaves the pace unknown for a period that has not started", () => {
     const markdown = workMarkdown({ ...makeWorkReport(), daysCounted: 0 });
 
     expect(markdown).toContain(
-      "- Weekly averages: PRs merged — · PRs reviewed — · Tickets done — · Reviews submitted — · Points — · Lines changed — · Averaged over 0 days (0.0 weeks)\n",
+      "- Typical pace: PRs merged — · PRs reviewed — · Tickets done — · Reviews submitted — · Points — · Lines changed — · Averaged over 0 days (0.0 weeks)\n",
     );
   });
 
@@ -159,10 +181,10 @@ None
     });
 
     expect(markdown).toContain(
-      "- Per item: Lines per PR 150.0 · Files per PR 4.0 · Points per ticket 3.0 · Reviews per reviewed PR 3.0 · Average PR cycle 2 days · Average ticket cycle 2 days\n",
+      "- Per item: Lines per PR 150 · Files per PR 4 · Points per ticket 3 · Reviews per reviewed PR 3 · Average PR cycle 2 days · Average ticket cycle 2 days\n",
     );
     expect(markdown).toContain(
-      "- Activity: Active days 2 · Things per active day 3.0 · PRs reviewed per PR merged 0.5 · Busiest day 2026-10-20 with 4 things\n",
+      "- Activity: Active days 2 · Things per active day 3 · PRs merged per PR reviewed 2 · Busiest day 2026-10-20 with 4 things\n",
     );
   });
 

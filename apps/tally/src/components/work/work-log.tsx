@@ -181,7 +181,11 @@ function Totals({ report }: { report: WorkReport }) {
       {averageGroups(report).map(({ label, stats, notes }) => (
         <TotalsBlock key={label} label={label} notes={notes}>
           {stats.map((stat) => (
-            <Stat key={stat.label} label={stat.label} value={stat.value} />
+            <Stat
+              key={stat.label}
+              label={stat.unit === undefined ? stat.label : `${stat.label} ${stat.unit}`}
+              value={stat.value}
+            />
           ))}
         </TotalsBlock>
       ))}

@@ -462,7 +462,7 @@ describe("WorkLog", () => {
     expect(within(timeline).getByRole("link", { name: "Their change" })).toBeDefined();
   });
 
-  it("shows the weekly, per item and activity averages", async () => {
+  it("shows the pace, per item and activity averages in whole numbers", async () => {
     render(<WorkLog api={fakeApi()} now={now} />);
 
     const totals = await screen.findByRole("region", { name: "Totals" });
@@ -470,9 +470,9 @@ describe("WorkLog", () => {
       within(within(totals).getByRole("group", { name: group }))
         .getByText(label)
         .parentElement?.querySelector("dd")?.textContent;
-    expect(statValue("Weekly averages", "PRs merged")).toBe("0.2");
-    expect(statValue("Weekly averages", "Points")).toBe("0.7");
-    expect(statValue("Per item", "Lines per PR")).toBe("150.0");
+    expect(statValue("Typical pace", "PRs merged a month")).toBe("1");
+    expect(statValue("Typical pace", "Lines changed a week")).toBe("35");
+    expect(statValue("Per item", "Lines per PR")).toBe("150");
     expect(statValue("Per item", "Average PR cycle")).toBe("2 days");
     expect(statValue("Activity", "Active days")).toBe("1");
     expect(within(totals).getByText("Averaged over 30 days (4.3 weeks)")).toBeDefined();

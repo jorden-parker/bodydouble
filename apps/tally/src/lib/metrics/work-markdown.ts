@@ -162,14 +162,24 @@ function summaryLines(totals: WorkTotals): string[] {
   ];
 }
 
-export type StatGroup = {
-  label: string;
-  stats: { label: string; value: string }[];
-  notes: string[];
-};
+export type Stat = { label: string; value: string; unit?: string };
 
-function averageOf(total: number, count: number): string {
-  return count <= 0 ? UNKNOWN : (total / count).toFixed(1);
+export type StatGroup = { label: string; stats: Stat[]; notes: string[] };
+
+const DAYS_PER_MONTH = 30;
+const WHOLE_NUMBERS_FROM = 10;
+const NEARLY_WHOLE = 0.05;
+
+function wholeNumbers(amount: number): string {
+  const nearest = Math.round(amount);
+  if (amount >= WHOLE_NUMBERS_FROM || Math.abs(amount - nearest) < NEARLY_WHOLE) {
+    return String(nearest);
+  }
+  return `${Math.floor(amount)} to ${Math.ceil(amount)}`;
+}
+
+function typicalAmount(total: number, count: number): string {
+  return count <= 0 ? UNKNOWN : wholeNumbers(total / count);
 }
 
 function averageCycle(rows: WorkRow[]): string {
@@ -178,20 +188,29 @@ function averageCycle(rows: WorkRow[]): string {
   return formatCycleTime(times.length === 0 ? null : total / times.length);
 }
 
-function weeklyAverages({ totals, daysCounted }: WorkReport): StatGroup {
-  const weeks = daysCounted / 7;
-  const eachWeek = (label: string, total: number) => ({ label, value: averageOf(total, weeks) });
+function paceOf(label: string, total: number, daysCounted: number): Stat {
+  if (daysCounted === 0) return { label, value: UNKNOWN };
+  const eachWeek = (total * 7) / daysCounted;
+  if (total === 0 || eachWeek >= 1) return { label, value: wholeNumbers(eachWeek), unit: "a week" };
   return {
-    label: "Weekly averages",
+    label,
+    value: wholeNumbers((total * DAYS_PER_MONTH) / daysCounted),
+    unit: "a month",
+  };
+}
+
+function typicalPace({ totals, daysCounted }: WorkReport): StatGroup {
+  return {
+    label: "Typical pace",
     stats: [
-      eachWeek("PRs merged", totals.prsMerged),
-      eachWeek("PRs reviewed", totals.prsReviewed),
-      eachWeek("Tickets done", totals.ticketsCompleted),
-      eachWeek("Reviews submitted", totals.reviewsSubmitted),
-      eachWeek("Points", totals.points),
-      eachWeek("Lines changed", totals.additions + totals.deletions),
+      paceOf("PRs merged", totals.prsMerged, daysCounted),
+      paceOf("PRs reviewed", totals.prsReviewed, daysCounted),
+      paceOf("Tickets done", totals.ticketsCompleted, daysCounted),
+      paceOf("Reviews submitted", totals.reviewsSubmitted, daysCounted),
+      paceOf("Points", totals.points, daysCounted),
+      paceOf("Lines changed", totals.additions + totals.deletions, daysCounted),
     ],
-    notes: [`Averaged over ${plural(daysCounted, "day")} (${weeks.toFixed(1)} weeks)`],
+    notes: [`Averaged over ${plural(daysCounted, "day")} (${(daysCounted / 7).toFixed(1)} weeks)`],
   };
 }
 
@@ -201,18 +220,27 @@ function perItemAverages({ totals, prs, tickets }: WorkReport): StatGroup {
   return {
     label: "Per item",
     stats: [
-      { label: "Lines per PR", value: averageOf(totals.additions + totals.deletions, sizedPrs) },
-      { label: "Files per PR", value: averageOf(totals.changedFiles, sizedPrs) },
-      { label: "Points per ticket", value: averageOf(totals.points, estimatedTickets) },
+      {
+        label: "Lines per PR",
+        value: typicalAmount(totals.additions + totals.deletions, sizedPrs),
+      },
+      { label: "Files per PR", value: typicalAmount(totals.changedFiles, sizedPrs) },
+      { label: "Points per ticket", value: typicalAmount(totals.points, estimatedTickets) },
       {
         label: "Reviews per reviewed PR",
-        value: averageOf(totals.reviewsSubmitted, totals.prsReviewed),
+        value: typicalAmount(totals.reviewsSubmitted, totals.prsReviewed),
       },
       { label: "Average PR cycle", value: averageCycle(prs) },
       { label: "Average ticket cycle", value: averageCycle(tickets) },
     ],
     notes: [],
   };
+}
+
+function reviewedAgainstMerged({ prsReviewed, prsMerged }: WorkTotals): Stat {
+  return prsReviewed >= prsMerged
+    ? { label: "PRs reviewed per PR merged", value: typicalAmount(prsReviewed, prsMerged) }
+    : { label: "PRs merged per PR reviewed", value: typicalAmount(prsMerged, prsReviewed) };
 }
 
 function activity({ totals, prs, reviews, tickets }: WorkReport): StatGroup {
@@ -226,11 +254,8 @@ function activity({ totals, prs, reviews, tickets }: WorkReport): StatGroup {
     label: "Activity",
     stats: [
       { label: "Active days", value: String(days.length) },
-      { label: "Things per active day", value: averageOf(rows.length, days.length) },
-      {
-        label: "PRs reviewed per PR merged",
-        value: averageOf(totals.prsReviewed, totals.prsMerged),
-      },
+      { label: "Things per active day", value: typicalAmount(rows.length, days.length) },
+      reviewedAgainstMerged(totals),
     ],
     notes:
       busiest === null ? [] : [`Busiest day ${busiest.key} with ${plural(busiest.count, "thing")}`],
@@ -238,11 +263,14 @@ function activity({ totals, prs, reviews, tickets }: WorkReport): StatGroup {
 }
 
 export function averageGroups(report: WorkReport): StatGroup[] {
-  return [weeklyAverages(report), perItemAverages(report), activity(report)];
+  return [typicalPace(report), perItemAverages(report), activity(report)];
 }
 
 function averageLine({ label, stats, notes }: StatGroup): string {
-  const parts = [...stats.map((stat) => `${stat.label} ${stat.value}`), ...notes];
+  const parts = [
+    ...stats.map(({ label: name, value, unit }) => known([name, value, unit ?? null]).join(" ")),
+    ...notes,
+  ];
   return `- ${label}: ${parts.join(SEPARATOR)}`;
 }
 
