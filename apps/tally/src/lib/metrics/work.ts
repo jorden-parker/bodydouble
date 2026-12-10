@@ -33,6 +33,7 @@ export type WorkReport = DayRange & {
   drafts: OpenRow[];
   epics: Epic[];
   titleFilter?: string;
+  epicFilter?: string;
 };
 
 export type WorkReportInput = {
@@ -93,13 +94,17 @@ function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[]): WorkT
   };
 }
 
-export function filterReport(report: WorkReport, titleText: string): WorkReport {
+export function filterReport(report: WorkReport, titleText: string, epicId = ""): WorkReport {
   const needle = titleText.trim().toLowerCase();
-  if (needle === "") return report;
+  const epic = report.epics.find(({ id }) => id === epicId);
+  if (needle === "" && epic === undefined) return report;
   const keep = <Row extends { title: string }>(rows: Row[]) =>
     rows.filter((row) => row.title.toLowerCase().includes(needle));
+  const epicStoryIds = new Set(epic?.stories.map((story) => story.id));
   const prs = keep(report.prs);
-  const tickets = keep(report.tickets);
+  const tickets = keep(report.tickets).filter(
+    (row) => epic === undefined || epicStoryIds.has(row.externalId),
+  );
   const reviews = keep(report.reviews);
   return {
     ...report,
@@ -109,10 +114,11 @@ export function filterReport(report: WorkReport, titleText: string): WorkReport 
     tickets,
     upForReview: keep(report.upForReview),
     drafts: keep(report.drafts),
-    epics: report.epics
-      .map((epic) => ({ ...epic, stories: keep(epic.stories) }))
-      .filter((epic) => epic.stories.length > 0),
-    titleFilter: titleText.trim(),
+    epics: (epic === undefined ? report.epics : [epic])
+      .map((shown) => ({ ...shown, stories: keep(shown.stories) }))
+      .filter((shown) => shown.stories.length > 0),
+    titleFilter: needle === "" ? undefined : titleText.trim(),
+    epicFilter: epic?.name,
   };
 }
 

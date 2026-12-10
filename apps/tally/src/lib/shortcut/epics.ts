@@ -25,6 +25,7 @@ async function fetchEpic(
     stories: stories
       .filter((story) => !story.archived)
       .map((story) => ({
+        id: String(story.id),
         title: story.name,
         stateType: states.get(story.workflow_state_id)?.type ?? null,
         isMine: ownedIds.has(story.id),

@@ -145,7 +145,11 @@ None
       ...makeWorkReport(),
       epics: [
         { ...billing, stories: billing.stories.slice(0, 3) },
-        { ...billing, name: "Theirs", stories: [{ title: "x", stateType: "done", isMine: false }] },
+        {
+          ...billing,
+          name: "Theirs",
+          stories: [{ id: "x", title: "x", stateType: "done", isMine: false }],
+        },
         { ...billing, name: "Empty", stories: [] },
       ],
     });
@@ -180,6 +184,12 @@ None
     expect(markdown).toContain(
       '1 PR merged and 1 ticket completed.\n\nOnly work with "[WEB]" in the title.\n',
     );
+  });
+
+  it("says which epic the tickets were cut to", () => {
+    const markdown = workMarkdown({ ...makeWorkReport(), epicFilter: "Billing" });
+
+    expect(markdown).toContain('Only tickets in the "Billing" epic.\n');
   });
 
   it("escapes brackets in titles so links stay intact", () => {

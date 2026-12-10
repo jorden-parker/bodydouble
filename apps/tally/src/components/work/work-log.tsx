@@ -49,6 +49,8 @@ const REVIEW_STYLE = {
   dot: "bg-ink-blue",
 };
 const QUARTERS_LISTED = 6;
+const SELECT_CLASS =
+  "h-10 max-w-48 rounded-md border border-line bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none";
 const TICKET_STYLE = {
   label: "Done",
   text: "text-ink-mint",
@@ -313,6 +315,11 @@ function Summary({ report, dayIndex }: { report: WorkReport; dayIndex: number })
           {leadSentence(report.totals)}, {formatDayMonth(report.from)} to{" "}
           {formatDayMonth(report.to)}
         </p>
+        {report.epicFilter === undefined ? null : (
+          <p className="text-sm text-muted-foreground">
+            Only tickets in the “{report.epicFilter}” epic.
+          </p>
+        )}
         {report.titleFilter === undefined ? null : (
           <p className="text-sm text-muted-foreground">
             Only work with “{report.titleFilter}” in the title.
@@ -421,6 +428,7 @@ function Report({ report, dayIndex }: { report: WorkReport; dayIndex: number }) 
 export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
   const { period, setPeriod, report, problem } = useWorkLog(api, now);
   const [titleText, setTitleText] = useState("");
+  const [epicId, setEpicId] = useState("");
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const weekday = new Date(`${dayKey(now().toISOString(), timeZone)}T00:00:00Z`).getUTCDay();
   const dayIndex = (weekday + 6) % 7;
@@ -442,7 +450,7 @@ export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
                 const quarter = quarters.find(({ from }) => from === event.target.value);
                 if (quarter) setPeriod({ from: quarter.from, to: quarter.to });
               }}
-              className="h-10 rounded-md border border-line bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+              className={SELECT_CLASS}
             >
               <option value="">Custom dates</option>
               {quarters.map((quarter) => (
@@ -463,6 +471,21 @@ export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
             onChange={(endDay) => setPeriod({ ...period, to: endDay })}
           />
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Epic
+            <select
+              value={epicId}
+              onChange={(event) => setEpicId(event.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="">All epics</option>
+              {report?.epics.map((epic) => (
+                <option key={epic.id} value={epic.id}>
+                  {epic.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             Filter by title
             <Input
               type="search"
@@ -476,7 +499,9 @@ export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
       </PageBand>
       <main id="main" className="app-main">
         <ProblemAlert messages={problem === null ? [] : [problem]} />
-        {report ? <Report report={filterReport(report, titleText)} dayIndex={dayIndex} /> : null}
+        {report ? (
+          <Report report={filterReport(report, titleText, epicId)} dayIndex={dayIndex} />
+        ) : null}
         {report === null && problem === null ? <LoadingNote /> : null}
       </main>
     </>

@@ -100,8 +100,8 @@ back to the start of the current calendar quarter when that is earlier
   ones not in a `done` state become my assigned ticket cards. For each epic
   those stories belong to, `fetchEpics` (`src/lib/shortcut/epics.ts`) stores
   every unarchived story in the epic (title, state type, whether I own it) in
-  `epics` and `epic_stories`, replaced each sync. Shares are computed on read,
-  so the work log's title filter narrows them.
+  `epics` and `epic_members` (with the story id), replaced each sync. Shares are
+  computed on read, so the work log's title filter narrows them.
 - Tickets are stored in one `replaceTickets` after both sources settle: my
   assigned stories, stories completed in the window, and stories behind PRs I am
   reviewing. The last group's ids come from `storyIdsIn` over PR branch names
@@ -156,12 +156,13 @@ test double. `src/test/answer-each-search.ts` lets a fake `Runner` that answers
 one search at a time stand in for the bundled request. `/work` renders
 `src/components/work/work-log.tsx`, which exports Markdown from
 `src/lib/metrics/work-markdown.ts` and PDF. `filterReport` narrows the loaded
-report by title on the client and recomputes totals and epic shares. PDF goes
-through `window.print()` with the `@media print` rules in `src/app/neon.css`.
-`/tickets` renders `src/components/tickets/assigned-tickets.tsx`, which filters
-and groups by status through `src/lib/metrics/status-groups.ts`.
-`use-dashboard.ts` owns dashboard state and triggers one automatic sync per load
-when data is older than 10 minutes.
+report by title, and by an epic picked in the page (tickets in that epic), on
+the client and recomputes totals and epic shares. PDF goes through
+`window.print()` with the `@media print` rules in `src/app/neon.css`. `/tickets`
+renders `src/components/tickets/assigned-tickets.tsx`, which filters and groups
+by status through `src/lib/metrics/status-groups.ts`. `use-dashboard.ts` owns
+dashboard state and triggers one automatic sync per load when data is older than
+10 minutes.
 
 ## Conventions
 

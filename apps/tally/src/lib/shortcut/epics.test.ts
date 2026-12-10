@@ -51,9 +51,9 @@ describe("fetchEpics", () => {
         name: "Billing",
         url: "https://app.shortcut.com/acme/epic/7",
         stories: [
-          { title: "[WEB] Invoice page", stateType: "done", isMine: true },
-          { title: "[API] Invoice export", stateType: "started", isMine: true },
-          { title: "Someone else's", stateType: null, isMine: false },
+          { id: "1", title: "[WEB] Invoice page", stateType: "done", isMine: true },
+          { id: "2", title: "[API] Invoice export", stateType: "started", isMine: true },
+          { id: "8", title: "Someone else's", stateType: null, isMine: false },
         ],
       },
     ]);

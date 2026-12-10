@@ -85,8 +85,10 @@ const SCHEMA = `
     name TEXT NOT NULL,
     url TEXT NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS epic_stories (
+  DROP TABLE IF EXISTS epic_stories;
+  CREATE TABLE IF NOT EXISTS epic_members (
     epic_id TEXT NOT NULL,
+    story_id TEXT NOT NULL,
     position INTEGER NOT NULL,
     title TEXT NOT NULL,
     state_type TEXT,

@@ -17,10 +17,11 @@ dates; sync always reaches back to the start of the current quarter, even past
 **Filter by title** to keep only work whose title contains that text, such as
 `[WEB]`; totals and exports follow the filter. It also lists each Shortcut epic
 you own stories in, with the share of the epic's stories you have finished and
-have in progress. The title filter narrows those shares too: with `[WEB]`, each
-epic counts only its `[WEB]` stories. Copy the report as Markdown, download it
-as Markdown, or choose **Download PDF** and then "Save as PDF" in the print
-dialog.
+have in progress. Pick an epic from **Epic** to see only the tickets in that
+epic, and the title filter narrows within it: with `[WEB]`, the epic counts only
+its `[WEB]` stories. Merged PRs and reviews are not tied to epics, so the epic
+choice leaves them alone. Copy the report as Markdown, download it as Markdown,
+or choose **Download PDF** and then "Save as PDF" in the print dialog.
 
 ## Requirements
 

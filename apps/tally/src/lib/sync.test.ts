@@ -297,9 +297,9 @@ describe("syncAll", () => {
         name: "Billing",
         url: "https://app.shortcut.com/acme/epic/7",
         stories: [
-          { title: "Plan the rollout", stateType: "started", isMine: true },
-          { title: "Old chore", stateType: "done", isMine: true },
-          { title: "[WEB] Someone else's", stateType: "started", isMine: false },
+          { id: "31", title: "Plan the rollout", stateType: "started", isMine: true },
+          { id: "41", title: "Old chore", stateType: "done", isMine: true },
+          { id: "90", title: "[WEB] Someone else's", stateType: "started", isMine: false },
         ],
       },
     ]);

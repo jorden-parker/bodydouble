@@ -284,6 +284,26 @@ describe("WorkLog", () => {
     ).toBeDefined();
   });
 
+  it("filters by title inside the epic I pick", async () => {
+    const report = makeWorkReport();
+    const inEpic = { ...makeWorkRow("story_completed", "[WEB] Invoice page"), externalId: "21" };
+    const fetchWork = async () => ({ ...report, tickets: [...report.tickets, inEpic] });
+    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
+    await screen.findByRole("region", { name: "Epics" });
+
+    fireEvent.change(screen.getByLabelText("Epic"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Filter by title"), { target: { value: "[web]" } });
+
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(within(timeline).getByRole("link", { name: "[WEB] Invoice page" })).toBeDefined();
+    expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
+    expect(screen.getByText("Only tickets in the “Billing” epic.")).toBeDefined();
+    const epics = screen.getByRole("region", { name: "Epics" });
+    expect(
+      within(epics).getByText("1 of 2 stories done by me (50%) · 1 in progress (50%)"),
+    ).toBeDefined();
+  });
+
   it("says when no epics have my stories", async () => {
     const fetchWork = async () => ({ ...makeWorkReport(), epics: [] });
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);

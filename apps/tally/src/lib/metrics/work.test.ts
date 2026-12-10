@@ -148,6 +148,28 @@ describe("filterReport", () => {
     ).toEqual([["7", ["[WEB] Invoice page", "[WEB] Receipt email"]]]);
   });
 
+  it("keeps only the chosen epic and its tickets, leaving PRs alone", () => {
+    const search = { ...makeEpic(), id: "9", name: "Search" };
+    const filtered = filterReport({ ...full, epics: [makeEpic(), search] }, "", "7");
+
+    expect(filtered.epics.map((epic) => epic.id)).toEqual(["7"]);
+    expect(filtered.tickets.map((row) => row.externalId)).toEqual(["21"]);
+    expect(filtered.totals.ticketsCompleted).toBe(1);
+    expect(filtered.prs).toHaveLength(2);
+    expect(filtered.epicFilter).toBe("Billing");
+    expect(filtered.titleFilter).toBeUndefined();
+  });
+
+  it("applies the title filter inside the chosen epic", () => {
+    const filtered = filterReport({ ...full, epics: [makeEpic()] }, "[web]", "7");
+
+    expect(filtered.epics[0].stories.map((story) => story.title)).toEqual([
+      "[WEB] Invoice page",
+      "[WEB] Receipt email",
+    ]);
+    expect(filtered.tickets.map((row) => row.title)).toEqual(["[web] Polish header"]);
+  });
+
   it("leaves the report alone when the text is blank", () => {
     expect(filterReport(full, "  ")).toBe(full);
   });
