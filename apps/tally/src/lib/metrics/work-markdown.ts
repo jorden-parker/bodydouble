@@ -158,12 +158,11 @@ function byDay(rows: WorkRow[]): string {
 
 export function workMarkdown(report: WorkReport): string {
   const { from, to, totals, prs, reviews, tickets, upForReview, drafts, epics } = report;
-  const { titleFilter, epicFilter } = report;
+  const { filterSummary } = report;
   return [
     `# Work log: ${from} to ${to}\n`,
     `${leadSentence(totals)}.\n`,
-    ...(epicFilter === undefined ? [] : [`Only tickets in the "${epicFilter}" epic.\n`]),
-    ...(titleFilter === undefined ? [] : [`Only work with "${titleFilter}" in the title.\n`]),
+    ...(filterSummary === undefined ? [] : [`${filterSummary}\n`]),
     section("Summary", summaryLines(totals).join("\n")),
     section(`PRs merged (${prs.length})`, byDay(prs)),
     section(`PRs reviewed (${reviews.length})`, byDay(reviews)),

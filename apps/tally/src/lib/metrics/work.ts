@@ -32,8 +32,7 @@ export type WorkReport = DayRange & {
   upForReview: OpenRow[];
   drafts: OpenRow[];
   epics: Epic[];
-  titleFilter?: string;
-  epicFilter?: string;
+  filterSummary?: string;
 };
 
 export type WorkReportInput = {
@@ -76,7 +75,7 @@ function sum(values: (number | null)[]): number {
   return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[]): WorkTotals {
+export function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[]): WorkTotals {
   const typedTickets = tickets.flatMap(({ storyType }) => (storyType === null ? [] : [storyType]));
   return {
     prsMerged: prs.length,
@@ -91,34 +90,6 @@ function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[]): WorkT
     medianPrCycleMs: medianCycleTime(prs),
     medianTicketCycleMs: medianCycleTime(tickets),
     prsReviewed: reviews.length,
-  };
-}
-
-export function filterReport(report: WorkReport, titleText: string, epicId = ""): WorkReport {
-  const needle = titleText.trim().toLowerCase();
-  const epic = report.epics.find(({ id }) => id === epicId);
-  if (needle === "" && epic === undefined) return report;
-  const keep = <Row extends { title: string }>(rows: Row[]) =>
-    rows.filter((row) => row.title.toLowerCase().includes(needle));
-  const epicStoryIds = new Set(epic?.stories.map((story) => story.id));
-  const prs = keep(report.prs);
-  const tickets = keep(report.tickets).filter(
-    (row) => epic === undefined || epicStoryIds.has(row.externalId),
-  );
-  const reviews = keep(report.reviews);
-  return {
-    ...report,
-    totals: totalsOf(prs, tickets, reviews),
-    prs,
-    reviews,
-    tickets,
-    upForReview: keep(report.upForReview),
-    drafts: keep(report.drafts),
-    epics: (epic === undefined ? report.epics : [epic])
-      .map((shown) => ({ ...shown, stories: keep(shown.stories) }))
-      .filter((shown) => shown.stories.length > 0),
-    titleFilter: needle === "" ? undefined : titleText.trim(),
-    epicFilter: epic?.name,
   };
 }
 

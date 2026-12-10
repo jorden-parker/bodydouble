@@ -216,8 +216,14 @@ const SHORTCUT_ANSWERS: Record<string, unknown> = {
   ],
   "/api/v3/epics/7": { id: 7, name: "Billing", app_url: "https://app.shortcut.com/acme/epic/7" },
   "/api/v3/epics/7/stories": [
-    { id: 31, name: "Plan the rollout", workflow_state_id: 500, archived: false },
-    { id: 41, name: "Old chore", workflow_state_id: 501, archived: false },
+    {
+      id: 31,
+      name: "Plan the rollout",
+      workflow_state_id: 500,
+      archived: false,
+      story_type: "feature",
+    },
+    { id: 41, name: "Old chore", workflow_state_id: 501, archived: false, story_type: "chore" },
     { id: 90, name: "[WEB] Someone else's", workflow_state_id: 500, archived: false },
   ],
   "/api/v3/stories/77": shortcutStory(77, "Retry on timeout", { owner_ids: ["member-ada"] }),
@@ -297,9 +303,21 @@ describe("syncAll", () => {
         name: "Billing",
         url: "https://app.shortcut.com/acme/epic/7",
         stories: [
-          { id: "31", title: "Plan the rollout", stateType: "started", isMine: true },
-          { id: "41", title: "Old chore", stateType: "done", isMine: true },
-          { id: "90", title: "[WEB] Someone else's", stateType: "started", isMine: false },
+          {
+            id: "31",
+            title: "Plan the rollout",
+            stateType: "started",
+            isMine: true,
+            storyType: "feature",
+          },
+          { id: "41", title: "Old chore", stateType: "done", isMine: true, storyType: "chore" },
+          {
+            id: "90",
+            title: "[WEB] Someone else's",
+            stateType: "started",
+            isMine: false,
+            storyType: null,
+          },
         ],
       },
     ]);

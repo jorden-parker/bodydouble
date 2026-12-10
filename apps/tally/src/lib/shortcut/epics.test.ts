@@ -26,7 +26,7 @@ function epic(id: number, name: string) {
 }
 
 function slim(id: number, name: string, workflowStateId: number, archived = false) {
-  return { id, name, workflow_state_id: workflowStateId, archived };
+  return { id, name, workflow_state_id: workflowStateId, archived, story_type: "feature" };
 }
 
 describe("fetchEpics", () => {
@@ -51,9 +51,27 @@ describe("fetchEpics", () => {
         name: "Billing",
         url: "https://app.shortcut.com/acme/epic/7",
         stories: [
-          { id: "1", title: "[WEB] Invoice page", stateType: "done", isMine: true },
-          { id: "2", title: "[API] Invoice export", stateType: "started", isMine: true },
-          { id: "8", title: "Someone else's", stateType: null, isMine: false },
+          {
+            id: "1",
+            title: "[WEB] Invoice page",
+            stateType: "done",
+            isMine: true,
+            storyType: "feature",
+          },
+          {
+            id: "2",
+            title: "[API] Invoice export",
+            stateType: "started",
+            isMine: true,
+            storyType: "feature",
+          },
+          {
+            id: "8",
+            title: "Someone else's",
+            stateType: null,
+            isMine: false,
+            storyType: "feature",
+          },
         ],
       },
     ]);

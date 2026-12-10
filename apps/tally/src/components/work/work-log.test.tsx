@@ -5,6 +5,13 @@ import { WorkLog } from "./work-log";
 
 const now = () => FIXED_NOW;
 
+function addCondition(field: string, value: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+  const index = screen.getAllByLabelText(/^Condition \d+ field$/).length;
+  fireEvent.change(screen.getByLabelText(`Condition ${index} field`), { target: { value: field } });
+  fireEvent.change(screen.getByLabelText(`Condition ${index} value`), { target: { value } });
+}
+
 function setDate(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
@@ -272,36 +279,46 @@ describe("WorkLog", () => {
     ).toBeDefined();
   });
 
-  it("narrows epic shares to the stories with the filter text", async () => {
-    render(<WorkLog api={fakeApi()} now={now} />);
-    await screen.findByRole("region", { name: "Epics" });
-
-    fireEvent.change(screen.getByLabelText("Filter by title"), { target: { value: "[web]" } });
-
-    const epics = screen.getByRole("region", { name: "Epics" });
-    expect(
-      within(epics).getByText("1 of 2 stories done by me (50%) · 1 in progress (50%)"),
-    ).toBeDefined();
-  });
-
-  it("filters by title inside the epic I pick", async () => {
+  it("filters by several conditions that must all match", async () => {
     const report = makeWorkReport();
     const inEpic = { ...makeWorkRow("story_completed", "[WEB] Invoice page"), externalId: "21" };
     const fetchWork = async () => ({ ...report, tickets: [...report.tickets, inEpic] });
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
     await screen.findByRole("region", { name: "Epics" });
 
-    fireEvent.change(screen.getByLabelText("Epic"), { target: { value: "7" } });
-    fireEvent.change(screen.getByLabelText("Filter by title"), { target: { value: "[web]" } });
+    addCondition("epic", "7");
+    addCondition("title", "[web]");
 
     const timeline = screen.getByRole("region", { name: "Timeline" });
     expect(within(timeline).getByRole("link", { name: "[WEB] Invoice page" })).toBeDefined();
     expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
-    expect(screen.getByText("Only tickets in the “Billing” epic.")).toBeDefined();
+    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
+    expect(
+      screen.getByText('Only work matching all of: epic is "Billing", title contains "[web]".'),
+    ).toBeDefined();
     const epics = screen.getByRole("region", { name: "Epics" });
     expect(
       within(epics).getByText("1 of 2 stories done by me (50%) · 1 in progress (50%)"),
     ).toBeDefined();
+    const download = screen.getByRole("link", { name: "Download .md" });
+    expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("## PRs merged (0)");
+  });
+
+  it("switches to matching any condition and drops a removed one", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+    await screen.findByRole("region", { name: "Timeline" });
+
+    addCondition("title", "Ship it");
+    addCondition("title", "Ship tally");
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Match"), { target: { value: "any" } });
+    expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
+    expect(within(timeline).getByRole("link", { name: "Ship tally" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove condition 2" }));
+    expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
   });
 
   it("says when no epics have my stories", async () => {
@@ -310,26 +327,6 @@ describe("WorkLog", () => {
 
     const epics = await screen.findByRole("region", { name: "Epics" });
     expect(within(epics).getByText("None of your stories are in an epic.")).toBeDefined();
-  });
-
-  it("filters the report to work with the typed text in its title", async () => {
-    const report = makeWorkReport();
-    const fetchWork = async () => ({
-      ...report,
-      tickets: [...report.tickets, makeWorkRow("story_completed", "[WEB] Fix login")],
-    });
-    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
-    await screen.findByRole("region", { name: "Timeline" });
-
-    fireEvent.change(screen.getByLabelText("Filter by title"), { target: { value: "[web]" } });
-
-    const timeline = screen.getByRole("region", { name: "Timeline" });
-    expect(within(timeline).getByRole("link", { name: "[WEB] Fix login" })).toBeDefined();
-    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "1 things shipped." })).toBeDefined();
-    expect(screen.getByText("Only work with “[web]” in the title.")).toBeDefined();
-    const download = screen.getByRole("link", { name: "Download .md" });
-    expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("## PRs merged (0)");
   });
 
   it("jumps to a quarter's dates when one is picked", async () => {

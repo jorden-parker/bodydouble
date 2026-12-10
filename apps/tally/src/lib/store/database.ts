@@ -86,13 +86,15 @@ const SCHEMA = `
     url TEXT NOT NULL
   );
   DROP TABLE IF EXISTS epic_stories;
-  CREATE TABLE IF NOT EXISTS epic_members (
+  DROP TABLE IF EXISTS epic_members;
+  CREATE TABLE IF NOT EXISTS epic_story_details (
     epic_id TEXT NOT NULL,
     story_id TEXT NOT NULL,
     position INTEGER NOT NULL,
     title TEXT NOT NULL,
     state_type TEXT,
     is_mine INTEGER NOT NULL,
+    story_type TEXT,
     PRIMARY KEY (epic_id, position)
   );
   CREATE TABLE IF NOT EXISTS pull_request_reviews (

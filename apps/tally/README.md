@@ -13,15 +13,20 @@ see every merged PR with its size and time to merge, every completed ticket with
 its type, points and time to finish, and your open PRs, split into those up for
 review and drafts. Pick a calendar quarter from **Quarter** to jump to its
 dates; sync always reaches back to the start of the current quarter, even past
-60 days. The log also lists the PRs you reviewed, one line per PR. Type in
-**Filter by title** to keep only work whose title contains that text, such as
-`[WEB]`; totals and exports follow the filter. It also lists each Shortcut epic
-you own stories in, with the share of the epic's stories you have finished and
-have in progress. Pick an epic from **Epic** to see only the tickets in that
-epic, and the title filter narrows within it: with `[WEB]`, the epic counts only
-its `[WEB]` stories. Merged PRs and reviews are not tied to epics, so the epic
-choice leaves them alone. Copy the report as Markdown, download it as Markdown,
-or choose **Download PDF** and then "Save as PDF" in the print dialog.
+60 days. The log also lists the PRs you reviewed, one line per PR, and each
+Shortcut epic you own stories in, with the share of the epic's stories you have
+finished and have in progress.
+
+Use **Add condition** in the filters bar to narrow the log: title contains,
+title does not contain, epic is, ticket type is and state is. **Match** says
+whether work must meet all conditions or any of them. Epic shares follow the
+same conditions story by story, so "epic is Billing" with "title contains [WEB]"
+gives the share of Billing's `[WEB]` stories. Merged PRs and reviews are judged
+by the title conditions only, because they are not tied to epics. Totals and
+exports follow the filter and say which conditions were applied.
+
+Copy the report as Markdown, download it as Markdown, or choose **Download PDF**
+and then "Save as PDF" in the print dialog.
 
 ## Requirements
 

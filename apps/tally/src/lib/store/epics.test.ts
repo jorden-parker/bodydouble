@@ -9,8 +9,8 @@ function epic(overrides: Partial<Epic> = {}): Epic {
     name: "Billing",
     url: "https://app.shortcut.com/acme/epic/7",
     stories: [
-      { id: "21", title: "[WEB] Invoice page", stateType: "done", isMine: true },
-      { id: "90", title: "Someone else's", stateType: null, isMine: false },
+      { id: "21", title: "[WEB] Invoice page", stateType: "done", isMine: true, storyType: "bug" },
+      { id: "90", title: "Someone else's", stateType: null, isMine: false, storyType: null },
     ],
     ...overrides,
   };

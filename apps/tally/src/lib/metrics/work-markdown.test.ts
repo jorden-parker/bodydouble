@@ -148,7 +148,7 @@ None
         {
           ...billing,
           name: "Theirs",
-          stories: [{ id: "x", title: "x", stateType: "done", isMine: false }],
+          stories: [{ id: "x", title: "x", stateType: "done", isMine: false, storyType: null }],
         },
         { ...billing, name: "Empty", stories: [] },
       ],
@@ -178,18 +178,11 @@ None
     );
   });
 
-  it("says which title filter the report was cut to", () => {
-    const markdown = workMarkdown({ ...makeWorkReport(), titleFilter: "[WEB]" });
+  it("says which filter the report was cut to", () => {
+    const filterSummary = 'Only work matching all of: title contains "[WEB]".';
+    const markdown = workMarkdown({ ...makeWorkReport(), filterSummary });
 
-    expect(markdown).toContain(
-      '1 PR merged and 1 ticket completed.\n\nOnly work with "[WEB]" in the title.\n',
-    );
-  });
-
-  it("says which epic the tickets were cut to", () => {
-    const markdown = workMarkdown({ ...makeWorkReport(), epicFilter: "Billing" });
-
-    expect(markdown).toContain('Only tickets in the "Billing" epic.\n');
+    expect(markdown).toContain(`1 PR merged and 1 ticket completed.\n\n${filterSummary}\n`);
   });
 
   it("escapes brackets in titles so links stay intact", () => {

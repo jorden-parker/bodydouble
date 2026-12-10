@@ -3,7 +3,7 @@ import type { OpenItem } from "@/lib/store/open-items";
 import type { Settings } from "@/lib/store/settings";
 import type { WorkItem } from "@/lib/store/work";
 import { makeEpic } from "@/test/fake-api";
-import { cycleTimeMs, filterReport, groupByDay, workReport } from "./work";
+import { cycleTimeMs, groupByDay, workReport } from "./work";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -105,73 +105,6 @@ describe("workReport reviews", () => {
     ]);
     expect(result.totals.prsReviewed).toBe(2);
     expect(result.prs).toEqual([]);
-  });
-
-  it("filters reviews by title too", () => {
-    const result = filterReport(
-      report([review(), review({ title: "[WEB] Nav", url: "z/pull/2" })]),
-      "[web]",
-    );
-
-    expect(result.reviews.map((row) => row.title)).toEqual(["[WEB] Nav"]);
-    expect(result.totals.prsReviewed).toBe(1);
-  });
-});
-
-describe("filterReport", () => {
-  const full = report(
-    [
-      pr({ title: "[WEB] Fix login" }),
-      pr({ externalId: "pr-2", title: "[API] Rate limit", additions: 10 }),
-      ticket({ title: "[web] Polish header" }),
-      ticket({ externalId: "22", title: "Billing export", points: 5 }),
-    ],
-    [draft({ title: "[WEB] Draft nav" }), draft({ externalId: "d-2", title: "Other draft" })],
-  );
-
-  it("keeps work whose title contains the text, ignoring case, and totals only that", () => {
-    const filtered = filterReport(full, "[web]");
-
-    expect(filtered.prs.map((row) => row.title)).toEqual(["[WEB] Fix login"]);
-    expect(filtered.tickets.map((row) => row.title)).toEqual(["[web] Polish header"]);
-    expect(filtered.drafts.map((row) => row.title)).toEqual(["[WEB] Draft nav"]);
-    expect(filtered.totals).toMatchObject({ prsMerged: 1, additions: 120, points: 3 });
-    expect(filtered.titleFilter).toBe("[web]");
-  });
-
-  it("narrows each epic to its stories with the text, dropping epics with none", () => {
-    const search = { ...makeEpic(), id: "9", name: "Search", stories: [] };
-    const filtered = filterReport({ ...full, epics: [makeEpic(), search] }, "[web]");
-
-    expect(
-      filtered.epics.map((epic) => [epic.id, epic.stories.map((story) => story.title)]),
-    ).toEqual([["7", ["[WEB] Invoice page", "[WEB] Receipt email"]]]);
-  });
-
-  it("keeps only the chosen epic and its tickets, leaving PRs alone", () => {
-    const search = { ...makeEpic(), id: "9", name: "Search" };
-    const filtered = filterReport({ ...full, epics: [makeEpic(), search] }, "", "7");
-
-    expect(filtered.epics.map((epic) => epic.id)).toEqual(["7"]);
-    expect(filtered.tickets.map((row) => row.externalId)).toEqual(["21"]);
-    expect(filtered.totals.ticketsCompleted).toBe(1);
-    expect(filtered.prs).toHaveLength(2);
-    expect(filtered.epicFilter).toBe("Billing");
-    expect(filtered.titleFilter).toBeUndefined();
-  });
-
-  it("applies the title filter inside the chosen epic", () => {
-    const filtered = filterReport({ ...full, epics: [makeEpic()] }, "[web]", "7");
-
-    expect(filtered.epics[0].stories.map((story) => story.title)).toEqual([
-      "[WEB] Invoice page",
-      "[WEB] Receipt email",
-    ]);
-    expect(filtered.tickets.map((row) => row.title)).toEqual(["[web] Polish header"]);
-  });
-
-  it("leaves the report alone when the text is blank", () => {
-    expect(filterReport(full, "  ")).toBe(full);
   });
 });
 

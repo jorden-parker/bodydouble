@@ -142,26 +142,28 @@ export function makeWorkRow(
 }
 
 export function makeEpic(): Epic {
-  const mine = (id: string, title: string, stateType: "done" | "started") => ({
+  const mine = (id: string, title: string, stateType: "done" | "started", storyType: string) => ({
     id,
     title,
     stateType,
     isMine: true,
+    storyType,
   });
   const others = Array.from({ length: 7 }, (_, index) => ({
     id: `other-${index + 1}`,
     title: `Other story ${index + 1}`,
     stateType: "unstarted" as const,
     isMine: false,
+    storyType: "chore",
   }));
   return {
     id: "7",
     name: "Billing",
     url: "https://app.shortcut.com/acme/epic/7",
     stories: [
-      mine("21", "[WEB] Invoice page", "done"),
-      mine("23", "Invoice export", "done"),
-      mine("24", "[WEB] Receipt email", "started"),
+      mine("21", "[WEB] Invoice page", "done", "feature"),
+      mine("23", "Invoice export", "done", "feature"),
+      mine("24", "[WEB] Receipt email", "started", "bug"),
       ...others,
     ],
   };

@@ -4,7 +4,13 @@ import type { Story, WorkflowStates } from "./stories";
 
 type ShortcutEpic = { id: number; name: string; app_url: string };
 
-type EpicStorySlim = { id: number; name: string; workflow_state_id: number; archived: boolean };
+type EpicStorySlim = {
+  id: number;
+  name: string;
+  workflow_state_id: number;
+  archived: boolean;
+  story_type?: string;
+};
 
 const EPICS_PATH = "/api/v3/epics";
 
@@ -29,6 +35,7 @@ async function fetchEpic(
         title: story.name,
         stateType: states.get(story.workflow_state_id)?.type ?? null,
         isMine: ownedIds.has(story.id),
+        storyType: story.story_type ?? null,
       })),
   };
 }

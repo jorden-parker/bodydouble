@@ -8,8 +8,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { dayKey } from "@/lib/metrics/buckets";
 import { recentQuarters } from "@/lib/metrics/quarters";
+import { applyFilter, type WorkFilter } from "@/lib/metrics/work-filter";
 import {
-  filterReport,
   groupByDay,
   type OpenRow,
   type WorkReport,
@@ -29,6 +29,7 @@ import { plural } from "@/lib/text";
 import { api as realApi, type TallyApi } from "../api";
 import { formatDayMonth, formatLongDay } from "../dashboard/format";
 import { useWorkLog } from "./use-work-log";
+import { SELECT_CLASS, WorkFilterBar } from "./work-filter-bar";
 import { InlineMarkdown } from "@/components/inline-markdown";
 
 const currentTime = () => new Date();
@@ -49,8 +50,6 @@ const REVIEW_STYLE = {
   dot: "bg-ink-blue",
 };
 const QUARTERS_LISTED = 6;
-const SELECT_CLASS =
-  "h-10 max-w-48 rounded-md border border-line bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none";
 const TICKET_STYLE = {
   label: "Done",
   text: "text-ink-mint",
@@ -315,15 +314,8 @@ function Summary({ report, dayIndex }: { report: WorkReport; dayIndex: number })
           {leadSentence(report.totals)}, {formatDayMonth(report.from)} to{" "}
           {formatDayMonth(report.to)}
         </p>
-        {report.epicFilter === undefined ? null : (
-          <p className="text-sm text-muted-foreground">
-            Only tickets in the “{report.epicFilter}” epic.
-          </p>
-        )}
-        {report.titleFilter === undefined ? null : (
-          <p className="text-sm text-muted-foreground">
-            Only work with “{report.titleFilter}” in the title.
-          </p>
+        {report.filterSummary === undefined ? null : (
+          <p className="text-sm text-muted-foreground">{report.filterSummary}</p>
         )}
       </div>
       <WeekProgress dayIndex={dayIndex} />
@@ -425,10 +417,17 @@ function Report({ report, dayIndex }: { report: WorkReport; dayIndex: number }) 
   );
 }
 
+function storyTypesIn(report: WorkReport): string[] {
+  const types = [
+    ...report.tickets.map((ticket) => ticket.storyType),
+    ...report.epics.flatMap((epic) => epic.stories.map((story) => story.storyType)),
+  ];
+  return [...new Set(types.filter((type) => type !== null))].sort();
+}
+
 export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
   const { period, setPeriod, report, problem } = useWorkLog(api, now);
-  const [titleText, setTitleText] = useState("");
-  const [epicId, setEpicId] = useState("");
+  const [filter, setFilter] = useState<WorkFilter>({ match: "all", conditions: [] });
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const weekday = new Date(`${dayKey(now().toISOString(), timeZone)}T00:00:00Z`).getUTCDay();
   const dayIndex = (weekday + 6) % 7;
@@ -470,37 +469,20 @@ export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
             value={period.to}
             onChange={(endDay) => setPeriod({ ...period, to: endDay })}
           />
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            Epic
-            <select
-              value={epicId}
-              onChange={(event) => setEpicId(event.target.value)}
-              className={SELECT_CLASS}
-            >
-              <option value="">All epics</option>
-              {report?.epics.map((epic) => (
-                <option key={epic.id} value={epic.id}>
-                  {epic.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            Filter by title
-            <Input
-              type="search"
-              value={titleText}
-              placeholder="[WEB]"
-              onChange={(event) => setTitleText(event.target.value)}
-              className="w-40 bg-background"
-            />
-          </label>
         </div>
       </PageBand>
       <main id="main" className="app-main">
         <ProblemAlert messages={problem === null ? [] : [problem]} />
         {report ? (
-          <Report report={filterReport(report, titleText, epicId)} dayIndex={dayIndex} />
+          <div className="flex flex-col gap-4 lg:gap-6">
+            <WorkFilterBar
+              filter={filter}
+              onChange={setFilter}
+              epics={report.epics}
+              storyTypes={storyTypesIn(report)}
+            />
+            <Report report={applyFilter(report, filter)} dayIndex={dayIndex} />
+          </div>
         ) : null}
         {report === null && problem === null ? <LoadingNote /> : null}
       </main>

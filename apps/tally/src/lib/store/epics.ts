@@ -7,6 +7,7 @@ export type EpicStory = {
   title: string;
   stateType: WorkflowStateType | null;
   isMine: boolean;
+  storyType: string | null;
 };
 
 export type Epic = {
@@ -24,22 +25,25 @@ type EpicStoryRow = {
   title: string;
   state_type: WorkflowStateType | null;
   is_mine: number;
+  story_type: string | null;
 };
 
 const ALL_EPICS = `SELECT id, name, url FROM epics ORDER BY name ASC, id ASC`;
 
 const ALL_EPIC_STORIES = `
-  SELECT epic_id, story_id, title, state_type, is_mine FROM epic_members ORDER BY epic_id, position
+  SELECT epic_id, story_id, title, state_type, is_mine, story_type
+  FROM epic_story_details ORDER BY epic_id, position
 `;
 
 export function replaceEpics(db: DatabaseSync, epics: Epic[]): void {
   inTransaction(db, () => {
     db.prepare(`DELETE FROM epics`).run();
-    db.prepare(`DELETE FROM epic_members`).run();
+    db.prepare(`DELETE FROM epic_story_details`).run();
     const insertEpic = db.prepare(`INSERT INTO epics (id, name, url) VALUES (?, ?, ?)`);
     const insertStory = db.prepare(
-      `INSERT INTO epic_members (epic_id, story_id, position, title, state_type, is_mine)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO epic_story_details
+         (epic_id, story_id, position, title, state_type, is_mine, story_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const epic of epics) {
       insertEpic.run(epic.id, epic.name, epic.url);
@@ -51,6 +55,7 @@ export function replaceEpics(db: DatabaseSync, epics: Epic[]): void {
           story.title,
           story.stateType,
           story.isMine ? 1 : 0,
+          story.storyType,
         ),
       );
     }
@@ -68,6 +73,7 @@ export function loadEpics(db: DatabaseSync): Epic[] {
         title: story.title,
         stateType: story.state_type,
         isMine: story.is_mine === 1,
+        storyType: story.story_type,
       })),
   }));
 }
