@@ -5,6 +5,7 @@ import type { ShortcutGet } from "@/lib/shortcut/client";
 import { openDatabase } from "@/lib/store/database";
 import { eventsBetween } from "@/lib/store/events";
 import { loadAssignedStories } from "@/lib/store/assigned-stories";
+import { loadEpicProgress } from "@/lib/store/epics";
 import { loadOpenItems } from "@/lib/store/open-items";
 import { loadSettings, loadSnapshots, saveSettings } from "@/lib/store/settings";
 import { loadTickets } from "@/lib/store/tickets";
@@ -162,6 +163,7 @@ function shortcutStory(id: number, name: string, overrides: Record<string, unkno
 }
 
 const ASSIGNED_STORY = shortcutStory(31, "Plan the rollout", {
+  epic_id: 7,
   pull_requests: [
     {
       url: "https://github.com/acme/api/pull/5",
@@ -193,6 +195,7 @@ const COMPLETED_STORY = shortcutStory(21, "Ship tally", {
 });
 
 const FINISHED_STORY = shortcutStory(41, "Old chore", {
+  epic_id: 7,
   workflow_state_id: 501,
   completed_at: "2026-03-01T09:00:00Z",
 });
@@ -214,6 +217,14 @@ const fakeShortcut: ShortcutGet = async <T>(path: string) => {
         ],
       },
     ] as T;
+  }
+  if (path.endsWith("/epics/7")) {
+    return {
+      id: 7,
+      name: "Billing",
+      app_url: "https://app.shortcut.com/acme/epic/7",
+      stats: { num_stories_total: 8 },
+    } as T;
   }
   if (path.includes("/stories/77")) {
     return shortcutStory(77, "Retry on timeout", { owner_ids: ["member-ada"] }) as T;
@@ -274,6 +285,23 @@ describe("syncAll", () => {
     ).toEqual([
       ["31", "In Progress", "started"],
       ["41", "Done", "done"],
+    ]);
+  });
+
+  it("stores how many stories I finished and started in each epic I work in", async () => {
+    const { run } = fakeGitHub();
+
+    await syncAll({ db, run, shortcut: fakeShortcut, now: () => NOW });
+
+    expect(loadEpicProgress(db)).toEqual([
+      {
+        id: "7",
+        name: "Billing",
+        url: "https://app.shortcut.com/acme/epic/7",
+        totalStories: 8,
+        doneByMe: 1,
+        inProgressByMe: 1,
+      },
     ]);
   });
 

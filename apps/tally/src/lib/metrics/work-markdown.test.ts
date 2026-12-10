@@ -97,6 +97,10 @@ describe("workMarkdown", () => {
 
 - [Ship tally](https://example.test/Ship%20tally) · sc-Ship tally · feature · 3 points · finished in 2 days
 
+## Epics (1)
+
+- [Billing](https://app.shortcut.com/acme/epic/7) · 2 of 10 stories done by me (20%) · 1 in progress (10%)
+
 ## Up for review (1)
 
 - [Count the sheep](https://example.test/Count%20the%20sheep) · acme/web · opened 2026-10-28 · awaiting review
@@ -130,6 +134,20 @@ describe("workMarkdown", () => {
     expect(markdown).toContain("· opened 2026-10-20 · awaiting review\n");
   });
 
+  it("rounds epic shares and reads an epic with no stories as 0%", () => {
+    const [billing] = makeWorkReport().epics;
+    const markdown = workMarkdown({
+      ...makeWorkReport(),
+      epics: [
+        { ...billing, totalStories: 3, doneByMe: 2, inProgressByMe: 1 },
+        { ...billing, name: "Empty", totalStories: 0, doneByMe: 0, inProgressByMe: 0 },
+      ],
+    });
+
+    expect(markdown).toContain("2 of 3 stories done by me (67%) · 1 in progress (33%)");
+    expect(markdown).toContain("0 of 0 stories done by me (0%) · 0 in progress (0%)");
+  });
+
   it("escapes brackets in titles so links stay intact", () => {
     const row = { ...makeWorkRow("pr_merged", "x"), title: "[API] Fix" };
 
@@ -144,6 +162,7 @@ describe("workMarkdown", () => {
       tickets: [],
       upForReview: [],
       drafts: [],
+      epics: [],
       totals: {
         ...report.totals,
         prsMerged: 0,
@@ -159,6 +178,7 @@ describe("workMarkdown", () => {
     expect(markdown).toContain("## PRs merged (0)\n\nNone\n");
     expect(markdown).toContain("## Up for review (0)\n\nNone\n");
     expect(markdown).toContain("## Drafts in progress (0)\n\nNone\n");
+    expect(markdown).toContain("## Epics (0)\n\nNone\n");
     expect(markdown).not.toContain("Not counted");
   });
 });

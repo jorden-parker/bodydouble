@@ -24,6 +24,7 @@ export type Story = {
   estimate?: number | null;
   story_type?: string;
   owner_ids?: string[];
+  epic_id?: number | null;
   pull_requests?: StoryPullRequest[];
 };
 

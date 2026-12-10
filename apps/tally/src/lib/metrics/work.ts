@@ -1,3 +1,4 @@
+import type { EpicProgress } from "@/lib/store/epics";
 import type { OpenItem } from "@/lib/store/open-items";
 import type { Settings } from "@/lib/store/settings";
 import type { WorkItem } from "@/lib/store/work";
@@ -28,11 +29,13 @@ export type WorkReport = DayRange & {
   tickets: WorkRow[];
   upForReview: OpenRow[];
   drafts: OpenRow[];
+  epics: EpicProgress[];
 };
 
 export type WorkReportInput = {
   items: WorkItem[];
   openItems: OpenItem[];
+  epics: EpicProgress[];
   settings: Settings;
   period: DayRange;
 };
@@ -86,7 +89,13 @@ function totalsOf(prs: WorkRow[], tickets: WorkRow[]): WorkTotals {
   };
 }
 
-export function workReport({ items, openItems, settings, period }: WorkReportInput): WorkReport {
+export function workReport({
+  items,
+  openItems,
+  epics,
+  settings,
+  period,
+}: WorkReportInput): WorkReport {
   const { timeZone, allowList } = settings;
   const rows = allowedEvents(items, allowList)
     .map((item) => ({ ...item, day: dayKey(item.occurredAt, timeZone) }))
@@ -105,5 +114,6 @@ export function workReport({ items, openItems, settings, period }: WorkReportInp
     tickets,
     upForReview: open.filter((item) => !item.isDraft),
     drafts: open.filter((item) => item.isDraft),
+    epics,
   };
 }

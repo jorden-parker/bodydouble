@@ -3,6 +3,7 @@ import { shiftDay } from "@/lib/metrics/buckets";
 import { summarize, type DayRange, type Range, type Summary } from "@/lib/metrics/summary";
 import { workReport, type WorkReport } from "@/lib/metrics/work";
 import { loadAssignedStories, type AssignedStory } from "@/lib/store/assigned-stories";
+import { loadEpicProgress } from "@/lib/store/epics";
 import { eventsBetween } from "@/lib/store/events";
 import { loadOpenItems } from "@/lib/store/open-items";
 import { loadTickets } from "@/lib/store/tickets";
@@ -110,6 +111,7 @@ export function createServices(dependencies: SyncDependencies): Services {
           startOfDay(shiftDay(period.to, 2)),
         ),
         openItems: loadOpenItems(db),
+        epics: loadEpicProgress(db),
         settings: loadSettings(db),
         period,
       }),

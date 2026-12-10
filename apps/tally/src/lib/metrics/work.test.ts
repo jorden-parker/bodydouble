@@ -68,7 +68,7 @@ function draft(overrides: Partial<OpenItem> = {}): OpenItem {
 }
 
 function report(items: WorkItem[], openItems: OpenItem[] = [], settings = SETTINGS) {
-  return workReport({ items, openItems, settings, period: PERIOD });
+  return workReport({ items, openItems, epics: [], settings, period: PERIOD });
 }
 
 describe("cycleTimeMs", () => {
@@ -110,6 +110,29 @@ describe("workReport", () => {
     expect(result.tickets.map((item) => [item.title, item.day])).toEqual([
       ["Ship tally", "2026-10-29"],
     ]);
+  });
+
+  it("carries the epic progress through whatever the period", () => {
+    const epics = [
+      {
+        id: "7",
+        name: "Billing",
+        url: "https://app.shortcut.com/acme/epic/7",
+        totalStories: 10,
+        doneByMe: 2,
+        inProgressByMe: 1,
+      },
+    ];
+
+    const result = workReport({
+      items: [],
+      openItems: [],
+      epics,
+      settings: SETTINGS,
+      period: PERIOD,
+    });
+
+    expect(result.epics).toEqual(epics);
   });
 
   it("totals size, points and types", () => {

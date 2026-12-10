@@ -14,8 +14,10 @@ import {
   type WorkRow,
   type WorkTotals,
 } from "@/lib/metrics/work";
+import type { EpicProgress } from "@/lib/store/epics";
 import {
   detailParts,
+  epicShares,
   formatCycleTime,
   leadSentence,
   workMarkdown,
@@ -245,6 +247,9 @@ function ExportActions({ report }: { report: WorkReport }) {
       >
         Download .md
       </a>
+      <button type="button" className={BUTTON_CLASS} onClick={() => window.print()}>
+        Download PDF
+      </button>
     </div>
   );
 }
@@ -327,6 +332,41 @@ function OpenPullRequests({ title, emptyNote, rows }: OpenPullRequestsProps) {
   );
 }
 
+function Epics({ epics }: { epics: EpicProgress[] }) {
+  return (
+    <Panel title="Epics">
+      <div className="flex flex-col gap-2">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          Epics <span className="sr-only">(</span>
+          <span className="rounded-md bg-surface-3 px-2 font-mono text-xs tabular-nums">
+            {epics.length}
+          </span>
+          <span className="sr-only">)</span>
+        </h2>
+        {epics.length === 0 ? (
+          <EmptyNote>None of your stories are in an epic.</EmptyNote>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line-soft">
+            {epics.map((epic) => (
+              <li key={epic.id} className="flex flex-col gap-1 py-3">
+                <a
+                  href={epic.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm leading-snug font-semibold underline-offset-4 hover:underline"
+                >
+                  {epic.name}
+                </a>
+                <span className="text-sm text-muted-foreground">{epicShares(epic)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 function Report({ report, dayIndex }: { report: WorkReport; dayIndex: number }) {
   const timelineRows = [...report.prs, ...report.tickets].sort((first, second) =>
     second.occurredAt.localeCompare(first.occurredAt),
@@ -347,6 +387,7 @@ function Report({ report, dayIndex }: { report: WorkReport; dayIndex: number }) 
           emptyNote="No drafts on the go."
           rows={report.drafts}
         />
+        <Epics epics={report.epics} />
       </div>
       <Panel title="Timeline">
         <h2 className="text-base font-semibold">Timeline</h2>

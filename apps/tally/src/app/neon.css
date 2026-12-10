@@ -114,6 +114,18 @@
   flex: none;
 }
 
+@media print {
+  .page-band input,
+  .app-main button,
+  .app-main a[download] {
+    display: none;
+  }
+
+  .app-main section {
+    break-inside: avoid;
+  }
+}
+
 @media (pointer: coarse) {
   .app-main button,
   .app-main a,

@@ -95,7 +95,10 @@ caches them on `globalThis`. Route handlers in `src/app/api` stay thin and call
 - One `owner:<me> !is:archived` search fetches every story I own. All of them go
   to `assigned_stories` with their workflow state name, type (`backlog`,
   `unstarted`, `started`, `done`, from `/api/v3/workflows`) and position; the
-  ones not in a `done` state become my assigned ticket cards.
+  ones not in a `done` state become my assigned ticket cards. For each epic
+  those stories belong to, `fetchEpicProgress` (`src/lib/shortcut/epics.ts`)
+  reads the epic's total story count and counts my `done` and `started` stories,
+  replaced in `epic_progress` each sync.
 - Tickets are stored in one `replaceTickets` after both sources settle: my
   assigned stories, stories completed in the window, and stories behind PRs I am
   reviewing. The last group's ids come from `storyIdsIn` over PR branch names
@@ -149,7 +152,8 @@ default to the real implementations, and `src/test/fake-api.ts` provides the
 test double. `src/test/answer-each-search.ts` lets a fake `Runner` that answers
 one search at a time stand in for the bundled request. `/work` renders
 `src/components/work/work-log.tsx`, which exports Markdown from
-`src/lib/metrics/work-markdown.ts`. `/tickets` renders
+`src/lib/metrics/work-markdown.ts` and PDF through `window.print()` with the
+`@media print` rules in `src/app/neon.css`. `/tickets` renders
 `src/components/tickets/assigned-tickets.tsx`, which filters and groups by
 status through `src/lib/metrics/status-groups.ts`. `use-dashboard.ts` owns
 dashboard state and triggers one automatic sync per load when data is older than

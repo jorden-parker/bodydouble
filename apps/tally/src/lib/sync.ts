@@ -10,6 +10,7 @@ import {
 } from "@/lib/github/pull-requests";
 import { fetchReviewedPrs } from "@/lib/github/reviews";
 import type { ShortcutGet } from "@/lib/shortcut/client";
+import { fetchEpicProgress } from "@/lib/shortcut/epics";
 import { linkPullRequests, type PullRequestsByRole } from "@/lib/shortcut/link";
 import {
   countInProgressStories,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/shortcut/stories";
 import { storyIdsIn } from "@/lib/shortcut/story-refs";
 import { replaceAssignedStories } from "@/lib/store/assigned-stories";
+import { replaceEpicProgress } from "@/lib/store/epics";
 import { upsertEvents, type EventSource } from "@/lib/store/events";
 import { replaceOpenItems } from "@/lib/store/open-items";
 import { replacePullRequestReviews } from "@/lib/store/pull-request-reviews";
@@ -151,6 +153,7 @@ async function syncShortcut(
     db,
     owned.map((story) => toAssignedStory(story, context.states)),
   );
+  replaceEpicProgress(db, await fetchEpicProgress(get, owned, context.states));
   return {
     assigned: owned
       .filter((story) => isOpenStory(story, context.states))

@@ -1,4 +1,5 @@
 import { REVIEW_STATUS_LABELS } from "@/lib/review-status";
+import type { EpicProgress } from "@/lib/store/epics";
 import { plural } from "@/lib/text";
 import {
   cycleTimeMs,
@@ -69,6 +70,21 @@ function openLine(row: OpenRow): string {
   return `- ${parts.join(SEPARATOR)}`;
 }
 
+function shareOf(count: number, total: number): string {
+  return `${total === 0 ? 0 : Math.round((count / total) * 100)}%`;
+}
+
+export function epicShares({ totalStories, doneByMe, inProgressByMe }: EpicProgress): string {
+  return [
+    `${doneByMe} of ${totalStories} stories done by me (${shareOf(doneByMe, totalStories)})`,
+    `${inProgressByMe} in progress (${shareOf(inProgressByMe, totalStories)})`,
+  ].join(SEPARATOR);
+}
+
+function epicLine(epic: EpicProgress): string {
+  return `- ${[link({ title: epic.name, url: epic.url }), epicShares(epic)].join(SEPARATOR)}`;
+}
+
 function pullRequestTotals(totals: WorkTotals): string {
   const size = `+${totals.additions} −${totals.deletions} across ${plural(totals.changedFiles, "file")}`;
   return known([
@@ -125,13 +141,14 @@ function byDay(rows: WorkRow[]): string {
 }
 
 export function workMarkdown(report: WorkReport): string {
-  const { from, to, totals, prs, tickets, upForReview, drafts } = report;
+  const { from, to, totals, prs, tickets, upForReview, drafts, epics } = report;
   return [
     `# Work log: ${from} to ${to}\n`,
     `${leadSentence(totals)}.\n`,
     section("Summary", summaryLines(totals).join("\n")),
     section(`PRs merged (${prs.length})`, byDay(prs)),
     section(`Tickets completed (${tickets.length})`, byDay(tickets)),
+    section(`Epics (${epics.length})`, epics.map(epicLine).join("\n")),
     section(`Up for review (${upForReview.length})`, upForReview.map(openLine).join("\n")),
     section(`Drafts in progress (${drafts.length})`, drafts.map(openLine).join("\n")),
   ].join("\n");

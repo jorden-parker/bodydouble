@@ -22,7 +22,7 @@ export function AppBar() {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 h-14 flex-none border-b border-line-soft bg-background/85 backdrop-blur-md">
+      <header className="print:hidden sticky top-0 z-40 h-14 flex-none border-b border-line-soft bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-full w-full max-w-[1200px] items-center gap-2 px-4 sm:gap-6 sm:px-6">
           <Link
             href="/"

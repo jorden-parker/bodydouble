@@ -164,6 +164,16 @@ export function makeWorkReport(period: DayRange = WORK_PERIOD): WorkReport {
       },
     ],
     drafts: [{ ...draft, isDraft: true, day: "2026-10-20" }],
+    epics: [
+      {
+        id: "7",
+        name: "Billing",
+        url: "https://app.shortcut.com/acme/epic/7",
+        totalStories: 10,
+        doneByMe: 2,
+        inProgressByMe: 1,
+      },
+    ],
   };
 }
 

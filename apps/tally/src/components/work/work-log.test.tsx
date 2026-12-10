@@ -251,6 +251,35 @@ describe("WorkLog", () => {
     expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("## PRs merged (1)");
   });
 
+  it("saves the report as a PDF through the print dialog", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    render(<WorkLog api={fakeApi()} now={now} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
+
+    expect(print).toHaveBeenCalledOnce();
+  });
+
+  it("shows how much of each epic I finished and have in progress", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+
+    const epics = await screen.findByRole("region", { name: "Epics" });
+    expect(within(epics).getByRole("heading", { name: "Epics (1)" })).toBeDefined();
+    expect(within(epics).getByRole("link", { name: "Billing" })).toBeDefined();
+    expect(
+      within(epics).getByText("2 of 10 stories done by me (20%) · 1 in progress (10%)"),
+    ).toBeDefined();
+  });
+
+  it("says when no epics have my stories", async () => {
+    const fetchWork = async () => ({ ...makeWorkReport(), epics: [] });
+    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
+
+    const epics = await screen.findByRole("region", { name: "Epics" });
+    expect(within(epics).getByText("None of your stories are in an epic.")).toBeDefined();
+  });
+
   it("renders Markdown in row titles", async () => {
     const report = makeWorkReport();
     const fetchWork = async () => ({

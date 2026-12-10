@@ -11,7 +11,10 @@ to you.
 The **Work log** page is your evidence of what you shipped. Pick any dates to
 see every merged PR with its size and time to merge, every completed ticket with
 its type, points and time to finish, and your open PRs, split into those up for
-review and drafts. Copy the report as Markdown or download it for a review.
+review and drafts. It also lists each Shortcut epic you own stories in, with the
+share of the epic's stories you have finished and have in progress. Copy the
+report as Markdown, download it as Markdown, or choose **Download PDF** and then
+"Save as PDF" in the print dialog.
 
 ## Requirements
 

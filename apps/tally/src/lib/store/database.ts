@@ -79,6 +79,14 @@ const SCHEMA = `
     state_type TEXT,
     state_position INTEGER
   );
+  CREATE TABLE IF NOT EXISTS epic_progress (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    url TEXT NOT NULL,
+    total_stories INTEGER NOT NULL,
+    done_by_me INTEGER NOT NULL,
+    in_progress_by_me INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS pull_request_reviews (
     url TEXT PRIMARY KEY,
     status TEXT NOT NULL
