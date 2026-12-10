@@ -289,31 +289,45 @@ describe("WorkLog", () => {
     ).toBeDefined();
   });
 
-  it("filters by several conditions on one line that must all match", async () => {
+  it("narrows the named epic and keeps the rest of the work", async () => {
     const report = makeWorkReport();
-    const inEpic = { ...makeWorkRow("story_completed", "[WEB] Invoice page"), externalId: "21" };
-    const fetchWork = async () => ({ ...report, tickets: [...report.tickets, inEpic] });
-    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
+    const inEpic = (externalId: string, title: string) => ({
+      ...makeWorkRow("story_completed", title),
+      externalId,
+    });
+    const tickets = [
+      ...report.tickets,
+      inEpic("21", "[WEB] Invoice page"),
+      inEpic("23", "Invoice export"),
+    ];
+    render(
+      <WorkLog api={fakeApi({ fetchWork: async () => ({ ...report, tickets }) })} now={now} />,
+    );
     await screen.findByRole("region", { name: "Epics" });
 
     addLine("epic", "billing");
+    expect(screen.getByText(/On its own, an epic hides nothing/)).toBeDefined();
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(within(timeline).getByRole("link", { name: "Invoice export" })).toBeDefined();
+
     addToLine(1, "title", "[web]");
 
-    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(screen.queryByText(/On its own, an epic hides nothing/)).toBeNull();
+    expect(within(timeline).queryByRole("link", { name: "Invoice export" })).toBeNull();
     expect(within(timeline).getByRole("link", { name: "[WEB] Invoice page" })).toBeDefined();
-    expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
-    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
+    expect(within(timeline).getByRole("link", { name: "Ship tally" })).toBeDefined();
+    expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
     expect(
-      screen.getByText(
-        'Only work matching: epic name contains "billing" and title contains "[web]".',
-      ),
+      screen.getByText('Filtered to: within epics named "billing", title contains "[web]".'),
     ).toBeDefined();
     const epics = screen.getByRole("region", { name: "Epics" });
     expect(
       within(epics).getByText("1 of 2 stories done by me (50%) · 1 in progress (50%)"),
     ).toBeDefined();
     const download = screen.getByRole("link", { name: "Download .md" });
-    expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("## PRs merged (0)");
+    const markdown = decodeURIComponent(download.getAttribute("href") ?? "");
+    expect(markdown).toContain("## PRs merged (1)");
+    expect(markdown).not.toContain("Invoice export");
   });
 
   it("suggests the known epics while typing an epic name", async () => {
@@ -360,9 +374,7 @@ describe("WorkLog", () => {
     expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Ship tally" })).toBeDefined();
     expect(
-      screen.getByText(
-        'Only work matching: title contains "Ship it" or title contains "Ship tally".',
-      ),
+      screen.getByText('Filtered to: title contains "Ship it" or title contains "Ship tally".'),
     ).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "OR" }));

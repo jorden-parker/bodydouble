@@ -117,6 +117,7 @@ function LineEditor({
       ...line,
       conditions: line.conditions.map((current, at) => (at === index ? condition : current)),
     });
+  const namesOnlyEpics = line.conditions.every(({ field }) => field === "epic");
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line-soft p-2">
       {line.conditions.map((condition, index) => {
@@ -180,6 +181,12 @@ function LineEditor({
       >
         +
       </Button>
+      {namesOnlyEpics ? (
+        <p className="basis-full text-sm text-muted-foreground">
+          On its own, an epic hides nothing. Add a condition with + to narrow that epic and leave
+          the rest of the work as it is.
+        </p>
+      ) : null}
     </div>
   );
 }

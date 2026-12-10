@@ -66,6 +66,7 @@ const FULL = workReport({
     item({ externalId: "pr-2", title: "[API] Rate limit", url: "x/pull/5" }),
     item({ externalId: "pr-3", title: "[WEB][WIP] Spike", url: "x/pull/6" }),
     ticket("21", "[WEB] Invoice page"),
+    ticket("23", "Invoice export"),
     ticket("24", "[WEB] Receipt email", "bug"),
     ticket("31", "[API] Index", "chore"),
     ticket("40", "Loose end"),
@@ -76,9 +77,7 @@ const FULL = workReport({
   period: { from: "2026-10-01", to: "2026-10-31" },
 });
 
-function filtered(match: ConditionLine["match"], ...conditions: WorkCondition[]) {
-  return applyFilter(FULL, { match: "any", lines: [{ match, conditions }] });
-}
+const ALL_PULL_REQUESTS = ["[WEB] Fix login", "[API] Rate limit", "[WEB][WIP] Spike"];
 
 function line(match: ConditionLine["match"], ...conditions: WorkCondition[]): ConditionLine {
   return { match, conditions };
@@ -88,63 +87,79 @@ function filteredByLines(match: WorkFilter["match"], ...lines: ConditionLine[]) 
   return applyFilter(FULL, { match, lines });
 }
 
+function filtered(match: ConditionLine["match"], ...conditions: WorkCondition[]) {
+  return filteredByLines("any", line(match, ...conditions));
+}
+
 const titles = (rows: { title: string }[]) => rows.map((row) => row.title);
 
+const mineInEpics = (report: typeof FULL) =>
+  report.epics.map((epic) => [epic.name, titles(epic.stories.filter((story) => story.isMine))]);
+
 describe("applyFilter", () => {
-  it("keeps tickets outside every epic out of an epic condition", () => {
-    const result = filtered("all", { field: "epic", value: "billing" });
-
-    expect(titles(result.tickets)).not.toContain("Loose end");
-  });
-
   it("leaves the report alone with no lines, or only blank ones", () => {
     expect(filteredByLines("any")).toBe(FULL);
     expect(filtered("all")).toBe(FULL);
     expect(filtered("all", { field: "title", value: "  " })).toBe(FULL);
   });
 
-  it("keeps work matching any line, each line needing all of its conditions", () => {
-    const result = filteredByLines(
-      "any",
-      line("all", { field: "epic", value: "billing" }, { field: "title", value: "[web]" }),
-      line("all", { field: "epic", value: "search" }),
+  it("hides nothing when a line only names an epic", () => {
+    expect(filtered("all", { field: "epic", value: "billing" })).toBe(FULL);
+  });
+
+  it("hides only the named epic's work that fails the rest of the line", () => {
+    const result = filtered(
+      "all",
+      { field: "epic", value: "billing" },
+      { field: "title", value: "[web]" },
     );
 
     expect(titles(result.tickets)).toEqual([
       "[WEB] Invoice page",
       "[WEB] Receipt email",
       "[API] Index",
+      "Loose end",
     ]);
-    expect(titles(result.prs)).toEqual(["[WEB] Fix login", "[WEB][WIP] Spike"]);
-    expect(result.epics.map((epic) => epic.id)).toEqual(["7", "9"]);
+    expect(titles(result.prs)).toEqual(ALL_PULL_REQUESTS);
+    expect(result.totals).toMatchObject({ prsMerged: 3, ticketsCompleted: 4 });
+    expect(mineInEpics(result)).toEqual([
+      ["Billing", ["[WEB] Invoice page", "[WEB] Receipt email"]],
+      ["Search", ["[API] Index"]],
+    ]);
+    expect(result.epics[0].stories).toHaveLength(2);
   });
 
-  it("keeps work matching every line, each line needing any of its conditions", () => {
-    const result = filteredByLines(
-      "all",
-      line("any", { field: "title", value: "[web]" }, { field: "title", value: "[api]" }),
-      line("any", { field: "storyType", value: "bug" }, { field: "storyType", value: "chore" }),
+  it("narrows several epics named on one line joined with or", () => {
+    const result = filtered(
+      "any",
+      { field: "epic", value: "billing" },
+      { field: "epic", value: "SEARCH" },
+      { field: "storyType", value: "bug" },
     );
 
-    expect(titles(result.tickets)).toEqual(["[WEB] Receipt email", "[API] Index"]);
-    expect(titles(result.prs)).toEqual(["[WEB] Fix login", "[API] Rate limit", "[WEB][WIP] Spike"]);
+    expect(titles(result.tickets)).toEqual(["[WEB] Receipt email", "Loose end"]);
+    expect(titles(result.prs)).toEqual(ALL_PULL_REQUESTS);
+    expect(mineInEpics(result)).toEqual([["Billing", ["[WEB] Receipt email"]]]);
   });
 
-  it("ignores a blank line beside a filled one", () => {
+  it("gives each epic its own line", () => {
     const result = filteredByLines(
-      "all",
-      line("all", { field: "title", value: "" }),
-      line("all", { field: "storyType", value: "bug" }),
+      "any",
+      line("all", { field: "epic", value: "billing" }, { field: "title", value: "[web]" }),
+      line("all", { field: "epic", value: "search" }, { field: "storyType", value: "feature" }),
     );
 
-    expect(titles(result.tickets)).toEqual(["[WEB] Receipt email"]);
-    expect(result.filterSummary).toBe('Only work matching: ticket type is "bug".');
+    expect(titles(result.tickets)).toEqual([
+      "[WEB] Invoice page",
+      "[WEB] Receipt email",
+      "Loose end",
+    ]);
+    expect(result.epics.map((epic) => epic.name)).toEqual(["Billing"]);
   });
 
-  it("keeps work matching every condition, judging PRs by their title conditions only", () => {
+  it("filters all work with a line that names no epic", () => {
     const result = filtered(
       "all",
-      { field: "epic", value: "billing" },
       { field: "title", value: "[web]" },
       { field: "titleExcludes", value: "[wip]" },
     );
@@ -157,34 +172,37 @@ describe("applyFilter", () => {
     ]);
   });
 
-  it("keeps work matching any condition", () => {
+  it("keeps work matching any condition on a line", () => {
     const result = filtered(
       "any",
       { field: "title", value: "[api]" },
-      { field: "epic", value: "Bill" },
+      { field: "title", value: "invoice" },
     );
 
     expect(titles(result.prs)).toEqual(["[API] Rate limit"]);
-    expect(titles(result.tickets)).toEqual([
-      "[WEB] Invoice page",
-      "[WEB] Receipt email",
-      "[API] Index",
-    ]);
-    expect(result.epics.map((epic) => epic.id)).toEqual(["7", "9"]);
+    expect(titles(result.tickets)).toEqual(["[WEB] Invoice page", "Invoice export", "[API] Index"]);
   });
 
-  it("matches several epics with any", () => {
-    const result = filtered(
-      "any",
-      { field: "epic", value: "billing" },
-      { field: "epic", value: "SEARCH" },
+  it("keeps work matching every line, each line needing any of its conditions", () => {
+    const result = filteredByLines(
+      "all",
+      line("any", { field: "title", value: "[web]" }, { field: "title", value: "[api]" }),
+      line("any", { field: "storyType", value: "bug" }, { field: "storyType", value: "chore" }),
     );
 
-    expect(titles(result.tickets)).toEqual([
-      "[WEB] Invoice page",
-      "[WEB] Receipt email",
-      "[API] Index",
-    ]);
+    expect(titles(result.tickets)).toEqual(["[WEB] Receipt email", "[API] Index"]);
+    expect(titles(result.prs)).toEqual(ALL_PULL_REQUESTS);
+  });
+
+  it("ignores a blank line beside a filled one", () => {
+    const result = filteredByLines(
+      "all",
+      line("all", { field: "title", value: "" }),
+      line("all", { field: "storyType", value: "bug" }),
+    );
+
+    expect(titles(result.tickets)).toEqual(["[WEB] Receipt email"]);
+    expect(result.filterSummary).toBe('Filtered to: ticket type is "bug".');
   });
 
   it("filters tickets and epic stories by type and by state", () => {
@@ -200,7 +218,6 @@ describe("applyFilter", () => {
   it("describes the active conditions", () => {
     const result = filtered(
       "all",
-      { field: "epic", value: "Billing" },
       { field: "title", value: "[WEB]" },
       { field: "titleExcludes", value: "[WIP]" },
       { field: "storyType", value: "bug" },
@@ -208,21 +225,29 @@ describe("applyFilter", () => {
     );
 
     expect(result.filterSummary).toBe(
-      'Only work matching: epic name contains "Billing" and title contains "[WEB]" and title does not contain "[WIP]" and ticket type is "bug" and state is "done".',
+      'Filtered to: title contains "[WEB]" and title does not contain "[WIP]" and ticket type is "bug" and state is "done".',
     );
   });
 });
 
 describe("describeFilter", () => {
-  it("joins a line's conditions with or when the line matches any", () => {
+  it("says which epics a line is limited to", () => {
     expect(
       describeFilter({
         match: "any",
         lines: [
-          line("any", { field: "epic", value: "Billing" }, { field: "epic", value: "Search" }),
+          line(
+            "any",
+            { field: "epic", value: "Billing" },
+            { field: "epic", value: "Search" },
+            { field: "title", value: "[WEB]" },
+            { field: "storyType", value: "bug" },
+          ),
         ],
       }),
-    ).toBe('Only work matching: epic name contains "Billing" or epic name contains "Search".');
+    ).toBe(
+      'Filtered to: within epics named "Billing" or "Search", title contains "[WEB]" or ticket type is "bug".',
+    );
   });
 
   it("brackets a line of several conditions when there are several lines", () => {
@@ -231,11 +256,12 @@ describe("describeFilter", () => {
         match: "any",
         lines: [
           line("all", { field: "epic", value: "Billing" }, { field: "title", value: "[WEB]" }),
+          line("all", { field: "storyType", value: "bug" }),
           line("all", { field: "epic", value: "Search" }),
         ],
       }),
     ).toBe(
-      'Only work matching: (epic name contains "Billing" and title contains "[WEB]") or epic name contains "Search".',
+      'Filtered to: (within epics named "Billing", title contains "[WEB]") or ticket type is "bug".',
     );
   });
 });

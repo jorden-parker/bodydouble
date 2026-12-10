@@ -4,7 +4,7 @@ import { totalsOf, type WorkReport, type WorkRow } from "./work";
 export const CONDITION_FIELDS = {
   title: "title contains",
   titleExcludes: "title does not contain",
-  epic: "epic name contains",
+  epic: "in epic named",
   storyType: "ticket type is",
   state: "state is",
 } as const;
@@ -26,14 +26,18 @@ type Candidate = {
   story: { epicName: string | null; storyType: string | null; stateType: string | null } | null;
 };
 
-function test({ field, value }: WorkCondition, { title, story }: Candidate): boolean | null {
-  const needle = value.trim().toLowerCase();
-  const titleHas = title.toLowerCase().includes(needle);
-  if (field === "title") return titleHas;
-  if (field === "titleExcludes") return !titleHas;
+type Rule = WorkCondition & { field: Exclude<ConditionField, "epic"> };
+
+const isRule = (condition: WorkCondition): condition is Rule => condition.field !== "epic";
+
+const needleOf = ({ value }: WorkCondition) => value.trim().toLowerCase();
+
+function test(rule: Rule, { title, story }: Candidate): boolean | null {
+  const titleHas = title.toLowerCase().includes(needleOf(rule));
+  if (rule.field === "title") return titleHas;
+  if (rule.field === "titleExcludes") return !titleHas;
   if (story === null) return null;
-  if (field === "epic") return story.epicName?.toLowerCase().includes(needle) ?? false;
-  return { storyType: story.storyType, state: story.stateType }[field] === value;
+  return { storyType: story.storyType, state: story.stateType }[rule.field] === rule.value;
 }
 
 function combine(match: Match, results: (boolean | null)[]): boolean | null {
@@ -42,14 +46,30 @@ function combine(match: Match, results: (boolean | null)[]): boolean | null {
   return match === "all" ? applicable.every(Boolean) : applicable.some(Boolean);
 }
 
-function matches(filter: WorkFilter, candidate: Candidate): boolean {
-  const lineResults = filter.lines.map((line) =>
-    combine(
-      line.match,
-      line.conditions.map((condition) => test(condition, candidate)),
-    ),
+function isWithinNamedEpics(line: ConditionLine, { story }: Candidate): boolean {
+  const namings = line.conditions.filter((condition) => !isRule(condition));
+  if (namings.length === 0) return true;
+  const epicName = story?.epicName?.toLowerCase();
+  if (epicName === undefined) return false;
+  const isNamedBy = (naming: WorkCondition) => epicName.includes(needleOf(naming));
+  return line.match === "all" ? namings.every(isNamedBy) : namings.some(isNamedBy);
+}
+
+function testLine(line: ConditionLine, candidate: Candidate): boolean | null {
+  if (!isWithinNamedEpics(line, candidate)) return null;
+  return combine(
+    line.match,
+    line.conditions.filter(isRule).map((rule) => test(rule, candidate)),
   );
-  return combine(filter.match, lineResults) ?? true;
+}
+
+function matches(filter: WorkFilter, candidate: Candidate): boolean {
+  return (
+    combine(
+      filter.match,
+      filter.lines.map((line) => testLine(line, candidate)),
+    ) ?? true
+  );
 }
 
 function activeLines(filter: WorkFilter): WorkFilter {
@@ -58,19 +78,30 @@ function activeLines(filter: WorkFilter): WorkFilter {
       ...line,
       conditions: line.conditions.filter(({ value }) => value.trim() !== ""),
     }))
-    .filter((line) => line.conditions.length > 0);
+    .filter((line) => line.conditions.some(isRule));
   return { ...filter, lines };
+}
+
+function describeLine(line: ConditionLine): string {
+  const joiningWord = ` ${JOINING_WORDS[line.match]} `;
+  const epicNames = line.conditions
+    .filter((condition) => !isRule(condition))
+    .map(({ value }) => `"${value.trim()}"`);
+  const rules = line.conditions
+    .filter(isRule)
+    .map(({ field, value }) => `${CONDITION_FIELDS[field]} "${value.trim()}"`)
+    .join(joiningWord);
+  return epicNames.length === 0
+    ? rules
+    : `within epics named ${epicNames.join(joiningWord)}, ${rules}`;
 }
 
 export function describeFilter(filter: WorkFilter): string {
   const { lines } = activeLines(filter);
-  const parts = lines.map((line) => {
-    const conditions = line.conditions
-      .map(({ field, value }) => `${CONDITION_FIELDS[field]} "${value.trim()}"`)
-      .join(` ${JOINING_WORDS[line.match]} `);
-    return lines.length > 1 && line.conditions.length > 1 ? `(${conditions})` : conditions;
-  });
-  return `Only work matching: ${parts.join(` ${JOINING_WORDS[filter.match]} `)}.`;
+  const parts = lines.map((line) =>
+    lines.length > 1 && line.conditions.length > 1 ? `(${describeLine(line)})` : describeLine(line),
+  );
+  return `Filtered to: ${parts.join(` ${JOINING_WORDS[filter.match]} `)}.`;
 }
 
 export function applyFilter(report: WorkReport, filter: WorkFilter): WorkReport {
