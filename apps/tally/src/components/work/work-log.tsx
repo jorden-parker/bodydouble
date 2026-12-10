@@ -392,7 +392,7 @@ function Epics({ epics }: { epics: Epic[] }) {
           <span className="sr-only">)</span>
         </h2>
         {epics.length === 0 ? (
-          <EmptyNote>None of your stories are in an epic.</EmptyNote>
+          <EmptyNote>No epic work in these dates.</EmptyNote>
         ) : (
           <ul className="flex flex-col divide-y divide-line-soft">
             {epics.map((epic) => (

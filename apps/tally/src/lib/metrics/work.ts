@@ -1,4 +1,4 @@
-import type { Epic } from "@/lib/store/epics";
+import type { Epic, EpicStory } from "@/lib/store/epics";
 import type { OpenItem } from "@/lib/store/open-items";
 import type { Settings } from "@/lib/store/settings";
 import type { WorkItem } from "@/lib/store/work";
@@ -129,6 +129,23 @@ export function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: ReviewRow[
   };
 }
 
+function epicsWorkedOn(epics: Epic[], finishedStoryIds: Set<string>, isRunning: boolean): Epic[] {
+  const isMyWorkInPeriod = (story: EpicStory) => {
+    if (!story.isMine) return false;
+    return story.stateType === "done" ? finishedStoryIds.has(story.id) : isRunning;
+  };
+  return epics
+    .map((epic) => ({
+      ...epic,
+      stories: epic.stories.map((story) => ({ ...story, isMine: isMyWorkInPeriod(story) })),
+    }))
+    .filter((epic) =>
+      epic.stories.some(
+        (story) => story.isMine && (story.stateType === "done" || story.stateType === "started"),
+      ),
+    );
+}
+
 export function workReport({
   items,
   openItems,
@@ -138,17 +155,17 @@ export function workReport({
   today,
 }: WorkReportInput): WorkReport {
   const { timeZone, allowList } = settings;
+  const isInPeriod = ({ day }: { day: string }) => day >= period.from && day <= period.to;
   const rows = allowedEvents(items, allowList)
     .map((item) => ({ ...item, day: dayKey(item.occurredAt, timeZone) }))
-    .filter(({ day }) => day >= period.from && day <= period.to)
+    .filter(isInPeriod)
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   const prs = rows.filter((row) => row.kind === "pr_merged");
   const tickets = rows.filter((row) => row.kind === "story_completed");
   const reviews = latestReviewOfEachPr(rows);
-  const open = openPullRequests(openItems, allowList).map((item) => ({
-    ...item,
-    day: dayKey(item.openedAt, timeZone),
-  }));
+  const open = openPullRequests(openItems, allowList)
+    .map((item) => ({ ...item, day: dayKey(item.openedAt, timeZone) }))
+    .filter(isInPeriod);
   return {
     ...period,
     daysCounted: daysCountedIn(period, today),
@@ -158,6 +175,10 @@ export function workReport({
     tickets,
     upForReview: open.filter((item) => !item.isDraft),
     drafts: open.filter((item) => item.isDraft),
-    epics,
+    epics: epicsWorkedOn(
+      epics,
+      new Set(tickets.map((ticket) => ticket.externalId)),
+      today >= period.from && today <= period.to,
+    ),
   };
 }

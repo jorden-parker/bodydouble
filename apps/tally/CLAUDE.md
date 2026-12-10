@@ -151,9 +151,12 @@ them as zero. Each reviewed PR is one `ReviewRow` at my latest review, with
 `reviewsSubmitted` and the merged and reviewed PRs per repo. `daysCounted` is
 the days of the period up to `today`, and `averageGroups` (`work-markdown.ts`)
 turns a report, filtered or not, into the weekly, per item and activity figures
-shown on the page and in the exports. Current open PRs are listed whatever the
-range, because `open_items` has no history: drafts under "Drafts in progress"
-and the rest under "Up for review".
+shown on the page and in the exports. Everything in the report is limited to the
+period: open PRs are listed when opened in it (drafts under "Drafts in
+progress", the rest under "Up for review"), and `epicsWorkedOn` keeps an epic
+only when I finished one of its stories in the period or have one in progress
+while the period includes today. In the report an epic story's `isMine` means
+mine and worked on in the period, so shares count only that.
 
 **Frontend.** Pages are thin; logic lives in `src/components`. Components take
 optional `api` (`TallyApi`, `src/components/api.ts`) and `now` props that

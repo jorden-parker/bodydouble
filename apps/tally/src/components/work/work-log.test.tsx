@@ -411,7 +411,7 @@ describe("WorkLog", () => {
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
 
     const epics = await screen.findByRole("region", { name: "Epics" });
-    expect(within(epics).getByText("None of your stories are in an epic.")).toBeDefined();
+    expect(within(epics).getByText("No epic work in these dates.")).toBeDefined();
   });
 
   it("jumps to a quarter's dates when one is picked", async () => {

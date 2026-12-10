@@ -184,21 +184,6 @@ describe("workReport", () => {
     ]);
   });
 
-  it("carries the epics through whatever the period", () => {
-    const epics = [makeEpic()];
-
-    const result = workReport({
-      items: [],
-      openItems: [],
-      epics,
-      settings: SETTINGS,
-      period: PERIOD,
-      today: "2026-11-15",
-    });
-
-    expect(result.epics).toEqual(epics);
-  });
-
   it("counts the days of the period that have passed, today included", () => {
     const daysCountedOn = (today: string) =>
       workReport({ items: [], openItems: [], epics: [], settings: SETTINGS, period: PERIOD, today })
@@ -296,40 +281,69 @@ describe("workReport", () => {
     expect(result.tickets).toHaveLength(1);
   });
 
-  it("lists current allowed drafts whatever the period, and keeps them out of the totals", () => {
+  it("lists my allowed drafts opened in the period, and keeps them out of the totals", () => {
     const result = report(
       [],
       [
-        draft({ openedAt: "2025-01-01T08:00:00Z", reviewStatus: "awaiting_review" }),
+        draft({ reviewStatus: "awaiting_review" }),
+        draft({ externalId: "last-quarter", openedAt: "2026-09-30T08:00:00Z" }),
         draft({ externalId: "ready", isDraft: false }),
         draft({ externalId: "blocked", repo: "stranger/lib" }),
       ],
     );
 
     expect(result.drafts.map((item) => [item.externalId, item.day, item.reviewStatus])).toEqual([
-      ["draft", "2025-01-01", "awaiting_review"],
+      ["draft", "2026-10-28", "awaiting_review"],
     ]);
     expect(result.totals.prsMerged).toBe(0);
   });
 
-  it("lists current allowed PRs up for review whatever the period, apart from drafts", () => {
+  it("lists my allowed PRs up for review opened in the period, apart from drafts", () => {
     const result = report(
       [],
       [
         draft(),
-        draft({
-          externalId: "ready",
-          isDraft: false,
-          openedAt: "2025-01-01T08:00:00Z",
-          reviewStatus: "awaiting_review",
-        }),
+        draft({ externalId: "ready", isDraft: false, reviewStatus: "awaiting_review" }),
+        draft({ externalId: "next-quarter", isDraft: false, openedAt: "2026-11-01T08:00:00Z" }),
         draft({ externalId: "blocked", isDraft: false, repo: "stranger/lib" }),
       ],
     );
 
     expect(
       result.upForReview.map((item) => [item.externalId, item.day, item.reviewStatus]),
-    ).toEqual([["ready", "2025-01-01", "awaiting_review"]]);
+    ).toEqual([["ready", "2026-10-28", "awaiting_review"]]);
     expect(result.totals.prsMerged).toBe(0);
+  });
+});
+
+describe("workReport epics", () => {
+  const epicReport = (items: WorkItem[], today: string) =>
+    workReport({
+      items,
+      openItems: [],
+      epics: [makeEpic()],
+      settings: SETTINGS,
+      period: PERIOD,
+      today,
+    });
+  const mineIn = (result: ReturnType<typeof epicReport>) =>
+    result.epics.map((epic) => [
+      epic.name,
+      epic.stories.filter((story) => story.isMine).map((story) => story.id),
+      epic.stories.length,
+    ]);
+
+  it("counts as mine the stories I finished in the period and those in progress while it runs", () => {
+    expect(mineIn(epicReport([ticket()], "2026-10-20"))).toEqual([["Billing", ["21", "24"], 10]]);
+  });
+
+  it("leaves my stories in progress out of a period that is over", () => {
+    expect(mineIn(epicReport([ticket()], "2026-11-15"))).toEqual([["Billing", ["21"], 10]]);
+  });
+
+  it("leaves out an epic I did no work in during the period", () => {
+    const finishedLastQuarter = ticket({ occurredAt: "2026-09-20T09:00:00Z" });
+
+    expect(epicReport([finishedLastQuarter], "2026-11-15").epics).toEqual([]);
   });
 });
