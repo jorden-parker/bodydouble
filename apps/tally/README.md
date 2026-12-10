@@ -19,13 +19,22 @@ finished and have in progress.
 
 Use **Add condition** in the filters bar to narrow the log: title contains,
 title does not contain, epic name contains (type part of the name; known epics
-are suggested), ticket type is and state is. The **AND** between conditions
-means work must meet all of them; click it to switch to **OR**. Epic shares
-follow the same conditions story by story, so "epic name contains Billing" AND
-"title contains [WEB]" gives the share of Billing's `[WEB]` stories. Merged PRs
-and reviews are judged by the title conditions only, because they are not tied
-to epics. Totals and exports follow the filter and say which conditions were
-applied.
+are suggested), ticket type is and state is.
+
+- **+** at the end of a line puts another condition on the same line. The
+  **AND** between them means work must meet all of that line; click it to switch
+  the line to **OR**.
+- **Add line** starts another line. The **OR** between lines means work may
+  match any line; click it to switch to **AND**.
+- **×** removes a condition, a line goes with its last condition, and **Clear**
+  removes everything.
+
+So `epic name contains Billing` AND `title contains [WEB]` on one line, with
+`epic name contains Search` on a second, gives Billing's `[WEB]` work or
+anything in Search. Epic shares follow the same conditions story by story.
+Merged PRs and reviews are judged by the title conditions only, because they are
+not tied to epics. Totals and exports follow the filter and say which conditions
+were applied.
 
 Copy the report as Markdown, download it as Markdown, or choose **Download PDF**
 and then "Save as PDF" in the print dialog.

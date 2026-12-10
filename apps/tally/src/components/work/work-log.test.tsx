@@ -5,11 +5,21 @@ import { WorkLog } from "./work-log";
 
 const now = () => FIXED_NOW;
 
-function addCondition(field: string, value: string) {
-  fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
-  const index = screen.getAllByLabelText(/^Condition \d+ field$/).length;
-  fireEvent.change(screen.getByLabelText(`Condition ${index} field`), { target: { value: field } });
-  fireEvent.change(screen.getByLabelText(`Condition ${index} value`), { target: { value } });
+function fillCondition(label: string, field: string, value: string) {
+  fireEvent.change(screen.getByLabelText(`${label} field`), { target: { value: field } });
+  fireEvent.change(screen.getByLabelText(`${label} value`), { target: { value } });
+}
+
+function addLine(field: string, value: string) {
+  fireEvent.click(screen.getByRole("button", { name: /^Add (condition|line)$/ }));
+  const line = screen.getAllByLabelText(/^Line \d+ condition 1 field$/).length;
+  fillCondition(`Line ${line} condition 1`, field, value);
+}
+
+function addToLine(line: number, field: string, value: string) {
+  fireEvent.click(screen.getByRole("button", { name: `Add condition to line ${line}` }));
+  const index = screen.getAllByLabelText(new RegExp(`^Line ${line} condition \\d+ field$`)).length;
+  fillCondition(`Line ${line} condition ${index}`, field, value);
 }
 
 function setDate(label: string, value: string) {
@@ -279,15 +289,15 @@ describe("WorkLog", () => {
     ).toBeDefined();
   });
 
-  it("filters by several conditions that must all match", async () => {
+  it("filters by several conditions on one line that must all match", async () => {
     const report = makeWorkReport();
     const inEpic = { ...makeWorkRow("story_completed", "[WEB] Invoice page"), externalId: "21" };
     const fetchWork = async () => ({ ...report, tickets: [...report.tickets, inEpic] });
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
     await screen.findByRole("region", { name: "Epics" });
 
-    addCondition("epic", "billing");
-    addCondition("title", "[web]");
+    addLine("epic", "billing");
+    addToLine(1, "title", "[web]");
 
     const timeline = screen.getByRole("region", { name: "Timeline" });
     expect(within(timeline).getByRole("link", { name: "[WEB] Invoice page" })).toBeDefined();
@@ -295,7 +305,7 @@ describe("WorkLog", () => {
     expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
     expect(
       screen.getByText(
-        'Only work matching all of: epic name contains "billing", title contains "[web]".',
+        'Only work matching: epic name contains "billing" and title contains "[web]".',
       ),
     ).toBeDefined();
     const epics = screen.getByRole("region", { name: "Epics" });
@@ -311,32 +321,74 @@ describe("WorkLog", () => {
     await screen.findByRole("region", { name: "Timeline" });
 
     fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
-    fireEvent.change(screen.getByLabelText("Condition 1 field"), { target: { value: "epic" } });
+    fireEvent.change(screen.getByLabelText("Line 1 condition 1 field"), {
+      target: { value: "epic" },
+    });
 
-    const input = screen.getByLabelText("Condition 1 value");
+    const input = screen.getByLabelText("Line 1 condition 1 value");
     const suggestions = document.getElementById(input.getAttribute("list") ?? "");
     expect(
       [...(suggestions?.querySelectorAll("option") ?? [])].map((option) => option.value),
     ).toEqual(["Billing"]);
   });
 
-  it("switches to matching any condition and drops a removed one", async () => {
+  it("switches a line to matching any condition and drops a removed one", async () => {
     render(<WorkLog api={fakeApi()} now={now} />);
     await screen.findByRole("region", { name: "Timeline" });
 
-    addCondition("title", "Ship it");
-    addCondition("title", "Ship tally");
+    addLine("title", "Ship it");
+    addToLine(1, "title", "Ship tally");
     const timeline = screen.getByRole("region", { name: "Timeline" });
     expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
 
-    expect(screen.getByRole("button", { name: "AND" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "AND" }));
     expect(screen.getByRole("button", { name: "OR" })).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Ship tally" })).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove condition 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 1 condition 2" }));
     expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
+  });
+
+  it("matches either line, or both once the lines are joined with AND", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+    await screen.findByRole("region", { name: "Timeline" });
+
+    addLine("title", "Ship it");
+    addLine("title", "Ship tally");
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
+    expect(within(timeline).getByRole("link", { name: "Ship tally" })).toBeDefined();
+    expect(
+      screen.getByText(
+        'Only work matching: title contains "Ship it" or title contains "Ship tally".',
+      ),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "OR" }));
+    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
+    expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
+  });
+
+  it("drops a line with its last condition, and clears every line at once", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+    await screen.findByRole("region", { name: "Timeline" });
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+
+    addLine("title", "Ship it");
+    addLine("title", "Ship tally");
+    fireEvent.click(screen.getByRole("button", { name: "Remove line 1 condition 1" }));
+
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(screen.queryByLabelText("Line 2 condition 1 field")).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>("Line 1 condition 1 value").value).toBe(
+      "Ship tally",
+    );
+    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByLabelText("Line 1 condition 1 field")).toBeNull();
+    expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
   });
 
   it("says when no epics have my stories", async () => {

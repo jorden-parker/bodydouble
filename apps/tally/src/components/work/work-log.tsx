@@ -427,7 +427,7 @@ function storyTypesIn(report: WorkReport): string[] {
 
 export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
   const { period, setPeriod, report, problem } = useWorkLog(api, now);
-  const [filter, setFilter] = useState<WorkFilter>({ match: "all", conditions: [] });
+  const [filter, setFilter] = useState<WorkFilter>({ match: "any", lines: [] });
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const weekday = new Date(`${dayKey(now().toISOString(), timeZone)}T00:00:00Z`).getUTCDay();
   const dayIndex = (weekday + 6) % 7;

@@ -13,7 +13,13 @@ export type ConditionField = keyof typeof CONDITION_FIELDS;
 
 export type WorkCondition = { field: ConditionField; value: string };
 
-export type WorkFilter = { match: "all" | "any"; conditions: WorkCondition[] };
+export type Match = "all" | "any";
+
+export type ConditionLine = { match: Match; conditions: WorkCondition[] };
+
+export type WorkFilter = { match: Match; lines: ConditionLine[] };
+
+const JOINING_WORDS = { all: "and", any: "or" } as const;
 
 type Candidate = {
   title: string;
@@ -30,28 +36,46 @@ function test({ field, value }: WorkCondition, { title, story }: Candidate): boo
   return { storyType: story.storyType, state: story.stateType }[field] === value;
 }
 
-function matches(filter: WorkFilter, candidate: Candidate): boolean {
-  const results = filter.conditions
-    .map((condition) => test(condition, candidate))
-    .filter((result) => result !== null);
-  if (results.length === 0) return true;
-  return filter.match === "all" ? results.every(Boolean) : results.some(Boolean);
+function combine(match: Match, results: (boolean | null)[]): boolean | null {
+  const applicable = results.filter((result) => result !== null);
+  if (applicable.length === 0) return null;
+  return match === "all" ? applicable.every(Boolean) : applicable.some(Boolean);
 }
 
-function activeConditions(filter: WorkFilter): WorkFilter {
-  return { ...filter, conditions: filter.conditions.filter(({ value }) => value.trim() !== "") };
+function matches(filter: WorkFilter, candidate: Candidate): boolean {
+  const lineResults = filter.lines.map((line) =>
+    combine(
+      line.match,
+      line.conditions.map((condition) => test(condition, candidate)),
+    ),
+  );
+  return combine(filter.match, lineResults) ?? true;
+}
+
+function activeLines(filter: WorkFilter): WorkFilter {
+  const lines = filter.lines
+    .map((line) => ({
+      ...line,
+      conditions: line.conditions.filter(({ value }) => value.trim() !== ""),
+    }))
+    .filter((line) => line.conditions.length > 0);
+  return { ...filter, lines };
 }
 
 export function describeFilter(filter: WorkFilter): string {
-  const parts = activeConditions(filter).conditions.map(
-    ({ field, value }) => `${CONDITION_FIELDS[field]} "${value.trim()}"`,
-  );
-  return `Only work matching ${filter.match} of: ${parts.join(", ")}.`;
+  const { lines } = activeLines(filter);
+  const parts = lines.map((line) => {
+    const conditions = line.conditions
+      .map(({ field, value }) => `${CONDITION_FIELDS[field]} "${value.trim()}"`)
+      .join(` ${JOINING_WORDS[line.match]} `);
+    return lines.length > 1 && line.conditions.length > 1 ? `(${conditions})` : conditions;
+  });
+  return `Only work matching: ${parts.join(` ${JOINING_WORDS[filter.match]} `)}.`;
 }
 
 export function applyFilter(report: WorkReport, filter: WorkFilter): WorkReport {
-  const active = activeConditions(filter);
-  if (active.conditions.length === 0) return report;
+  const active = activeLines(filter);
+  if (active.lines.length === 0) return report;
   const epicOfStory = new Map(
     report.epics.flatMap((epic) => epic.stories.map((story) => [story.id, epic.name] as const)),
   );

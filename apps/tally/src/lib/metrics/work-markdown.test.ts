@@ -179,7 +179,7 @@ None
   });
 
   it("says which filter the report was cut to", () => {
-    const filterSummary = 'Only work matching all of: title contains "[WEB]".';
+    const filterSummary = 'Only work matching: title contains "[WEB]".';
     const markdown = workMarkdown({ ...makeWorkReport(), filterSummary });
 
     expect(markdown).toContain(`1 PR merged and 1 ticket completed.\n\n${filterSummary}\n`);
