@@ -78,11 +78,11 @@ describe("workMarkdown", () => {
   it("writes the lead, summary and every section grouped by day", () => {
     expect(workMarkdown(makeWorkReport())).toBe(`# Work log: 2026-10-01 to 2026-10-30
 
-1 PR merged and 1 ticket completed.
+1 PR merged, 0 PRs reviewed and 1 ticket completed.
 
 ## Summary
 
-- PRs merged: 1 · +120 −30 across 4 files · median cycle time 2 days
+- PRs merged: 1 · +120 −30 across 4 files · median cycle time 2 days · by repo: acme/api 1
 - Tickets completed: 1 · 3 points · 1 feature · median cycle time 2 days
 - PRs reviewed: 0
 
@@ -168,11 +168,17 @@ None
     const report = makeWorkReport();
     const markdown = workMarkdown({
       ...report,
-      reviews: [row],
-      totals: { ...report.totals, prsReviewed: 1 },
+      reviews: [{ ...row, reviewCount: 3 }],
+      totals: {
+        ...report.totals,
+        prsReviewed: 1,
+        reviewsSubmitted: 3,
+        reviewsByRepo: [{ key: "acme/web", count: 1 }],
+      },
     });
 
-    expect(markdown).toContain("- PRs reviewed: 1\n");
+    expect(markdown).toContain("1 PR merged, 1 PR reviewed and 1 ticket completed.");
+    expect(markdown).toContain("- PRs reviewed: 1 · 3 reviews submitted · by repo: acme/web 1\n");
     expect(markdown).toContain(
       "## PRs reviewed (1)\n\n### 2026-10-29\n\n- [Their change](https://github.com/acme/web/pull/7) · acme/web · #7\n",
     );
@@ -182,7 +188,9 @@ None
     const filterSummary = 'Filtered to: title contains "[WEB]".';
     const markdown = workMarkdown({ ...makeWorkReport(), filterSummary });
 
-    expect(markdown).toContain(`1 PR merged and 1 ticket completed.\n\n${filterSummary}\n`);
+    expect(markdown).toContain(
+      `1 PR merged, 0 PRs reviewed and 1 ticket completed.\n\n${filterSummary}\n`,
+    );
   });
 
   it("escapes brackets in titles so links stay intact", () => {
@@ -203,6 +211,7 @@ None
       totals: {
         ...report.totals,
         prsMerged: 0,
+        prsByRepo: [],
         ticketsCompleted: 0,
         ticketsByType: [],
         medianPrCycleMs: null,
@@ -210,7 +219,7 @@ None
       },
     });
 
-    expect(markdown).toContain("0 PRs merged and 0 tickets completed.");
+    expect(markdown).toContain("0 PRs merged, 0 PRs reviewed and 0 tickets completed.");
     expect(markdown).toContain("- PRs merged: 0\n- Tickets completed: 0\n");
     expect(markdown).toContain("## PRs merged (0)\n\nNone\n");
     expect(markdown).toContain("## Up for review (0)\n\nNone\n");

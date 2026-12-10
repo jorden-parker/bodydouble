@@ -6,7 +6,7 @@ import { Panel } from "@/components/neon/panels";
 import { Stream } from "@/components/neon/stream";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { dayKey } from "@/lib/metrics/buckets";
+import { dayKey, type BucketCount } from "@/lib/metrics/buckets";
 import { recentQuarters } from "@/lib/metrics/quarters";
 import { applyFilter, type WorkFilter } from "@/lib/metrics/work-filter";
 import {
@@ -22,6 +22,7 @@ import {
   epicShares,
   formatCycleTime,
   leadSentence,
+  repoCounts,
   workMarkdown,
 } from "@/lib/metrics/work-markdown";
 import { REVIEW_STATUS_LABELS } from "@/lib/review-status";
@@ -116,11 +117,20 @@ function TotalsBlock({
   );
 }
 
+function repoNotes(counts: BucketCount[]): string[] {
+  const listed = repoCounts(counts);
+  return listed === null ? [] : [`By repo: ${listed}`];
+}
+
 function PullRequestTotals({ totals }: { totals: WorkTotals }) {
-  const notes =
-    totals.prsWithoutSize === 0
+  const notes = [
+    ...repoNotes(totals.prsByRepo),
+    ...(totals.prsWithoutSize === 0
       ? []
-      : [`${plural(totals.prsWithoutSize, "PR")} ${haveOrHas(totals.prsWithoutSize)} no size data`];
+      : [
+          `${plural(totals.prsWithoutSize, "PR")} ${haveOrHas(totals.prsWithoutSize)} no size data`,
+        ]),
+  ];
   return (
     <TotalsBlock label="Pull requests" notes={notes}>
       <Stat label="PRs merged" value={String(totals.prsMerged)} />
@@ -154,8 +164,10 @@ function Totals({ totals }: { totals: WorkTotals }) {
     <section aria-label="Totals" className="grid grid-cols-1 gap-4">
       <PullRequestTotals totals={totals} />
       <TicketTotals totals={totals} />
-      <TotalsBlock label="Reviews" notes={[]}>
+      <TotalsBlock label="Reviews" notes={repoNotes(totals.reviewsByRepo)}>
         <Stat label="PRs reviewed" value={String(totals.prsReviewed)} />
+        <Stat label="Reviews submitted" value={String(totals.reviewsSubmitted)} />
+        <Stat label="Repos reviewed in" value={String(totals.reviewsByRepo.length)} />
       </TotalsBlock>
     </section>
   );

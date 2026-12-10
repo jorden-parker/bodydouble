@@ -44,7 +44,9 @@ describe("WorkLog", () => {
     render(<WorkLog api={fakeApi()} now={now} />);
 
     expect(
-      await screen.findByText("1 PR merged and 1 ticket completed, 1 Oct to 30 Oct"),
+      await screen.findByText(
+        "1 PR merged, 0 PRs reviewed and 1 ticket completed, 1 Oct to 30 Oct",
+      ),
     ).toBeDefined();
     expect(screen.getByRole("heading", { level: 2, name: "2 things shipped." })).toBeDefined();
   });
@@ -428,14 +430,32 @@ describe("WorkLog", () => {
     const report = makeWorkReport();
     const fetchWork = async () => ({
       ...report,
-      reviews: [makeWorkRow("pr_reviewed", "Their change")],
-      totals: { ...report.totals, prsReviewed: 1 },
+      reviews: [{ ...makeWorkRow("pr_reviewed", "Their change"), reviewCount: 6 }],
+      totals: {
+        ...report.totals,
+        prsReviewed: 4,
+        reviewsSubmitted: 6,
+        reviewsByRepo: [
+          { key: "acme/api", count: 3 },
+          { key: "acme/web", count: 1 },
+        ],
+      },
     });
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
 
     const totals = await screen.findByRole("region", { name: "Totals" });
     const reviews = within(totals).getByRole("group", { name: "Reviews" });
-    expect(within(reviews).getByText("1")).toBeDefined();
+    const statValue = (label: string) =>
+      within(reviews).getByText(label).parentElement?.querySelector("dd")?.textContent;
+    expect(statValue("PRs reviewed")).toBe("4");
+    expect(statValue("Reviews submitted")).toBe("6");
+    expect(statValue("Repos reviewed in")).toBe("2");
+    expect(within(reviews).getByText("By repo: acme/api 3, acme/web 1")).toBeDefined();
+    const pullRequests = within(totals).getByRole("group", { name: "Pull requests" });
+    expect(within(pullRequests).getByText("By repo: acme/api 1")).toBeDefined();
+    expect(
+      screen.getByText("1 PR merged, 4 PRs reviewed and 1 ticket completed, 1 Oct to 30 Oct"),
+    ).toBeDefined();
     const timeline = screen.getByRole("region", { name: "Timeline" });
     expect(within(timeline).getByText("Reviewed")).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Their change" })).toBeDefined();

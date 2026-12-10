@@ -7,6 +7,8 @@ import { allowedEvents, openPullRequests, type DayRange } from "./summary";
 
 export type WorkRow = WorkItem & { day: string };
 
+export type ReviewRow = WorkRow & { reviewCount: number };
+
 export type OpenRow = OpenItem & { day: string };
 
 export type WorkTotals = {
@@ -22,12 +24,15 @@ export type WorkTotals = {
   medianPrCycleMs: number | null;
   medianTicketCycleMs: number | null;
   prsReviewed: number;
+  reviewsSubmitted: number;
+  prsByRepo: BucketCount[];
+  reviewsByRepo: BucketCount[];
 };
 
 export type WorkReport = DayRange & {
   totals: WorkTotals;
   prs: WorkRow[];
-  reviews: WorkRow[];
+  reviews: ReviewRow[];
   tickets: WorkRow[];
   upForReview: OpenRow[];
   drafts: OpenRow[];
@@ -75,7 +80,25 @@ function sum(values: (number | null)[]): number {
   return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-export function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[]): WorkTotals {
+function countByRepo(rows: WorkRow[]): BucketCount[] {
+  return countByBucket(
+    rows.flatMap(({ repo }) => (repo === null ? [] : [repo])),
+    (repo) => repo,
+  );
+}
+
+function latestReviewOfEachPr(rows: WorkRow[]): ReviewRow[] {
+  const reviewsByUrl = new Map<string, ReviewRow>();
+  for (const row of rows) {
+    if (row.kind !== "pr_reviewed") continue;
+    const latest = reviewsByUrl.get(row.url);
+    if (latest) latest.reviewCount += 1;
+    else reviewsByUrl.set(row.url, { ...row, reviewCount: 1 });
+  }
+  return [...reviewsByUrl.values()];
+}
+
+export function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: ReviewRow[]): WorkTotals {
   const typedTickets = tickets.flatMap(({ storyType }) => (storyType === null ? [] : [storyType]));
   return {
     prsMerged: prs.length,
@@ -90,6 +113,9 @@ export function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[])
     medianPrCycleMs: medianCycleTime(prs),
     medianTicketCycleMs: medianCycleTime(tickets),
     prsReviewed: reviews.length,
+    reviewsSubmitted: sum(reviews.map((review) => review.reviewCount)),
+    prsByRepo: countByRepo(prs),
+    reviewsByRepo: countByRepo(reviews),
   };
 }
 
@@ -107,12 +133,7 @@ export function workReport({
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   const prs = rows.filter((row) => row.kind === "pr_merged");
   const tickets = rows.filter((row) => row.kind === "story_completed");
-  const reviewedUrls = new Set<string>();
-  const reviews = rows.filter((row) => {
-    if (row.kind !== "pr_reviewed" || reviewedUrls.has(row.url)) return false;
-    reviewedUrls.add(row.url);
-    return true;
-  });
+  const reviews = latestReviewOfEachPr(rows);
   const open = openPullRequests(openItems, allowList).map((item) => ({
     ...item,
     day: dayKey(item.openedAt, timeZone),

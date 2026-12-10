@@ -1,6 +1,7 @@
 import { REVIEW_STATUS_LABELS } from "@/lib/review-status";
 import type { Epic } from "@/lib/store/epics";
 import { plural } from "@/lib/text";
+import type { BucketCount } from "./buckets";
 import {
   cycleTimeMs,
   groupByDay,
@@ -100,12 +101,31 @@ function epicLine(epic: Epic): string {
   return `- ${[link({ title: epic.name, url: epic.url }), epicShares(epic)].join(SEPARATOR)}`;
 }
 
+export function repoCounts(counts: BucketCount[]): string | null {
+  if (counts.length === 0) return null;
+  return counts.map(({ key, count }) => `${key} ${count}`).join(", ");
+}
+
+function byRepo(counts: BucketCount[]): string | null {
+  const listed = repoCounts(counts);
+  return listed === null ? null : `by repo: ${listed}`;
+}
+
+function reviewTotals(totals: WorkTotals): string {
+  return known([
+    `PRs reviewed: ${totals.prsReviewed}`,
+    totals.prsReviewed === 0 ? null : `${plural(totals.reviewsSubmitted, "review")} submitted`,
+    byRepo(totals.reviewsByRepo),
+  ]).join(SEPARATOR);
+}
+
 function pullRequestTotals(totals: WorkTotals): string {
   const size = `+${totals.additions} −${totals.deletions} across ${plural(totals.changedFiles, "file")}`;
   return known([
     `PRs merged: ${totals.prsMerged}`,
     totals.prsMerged === 0 ? null : size,
     medianOf(totals.medianPrCycleMs),
+    byRepo(totals.prsByRepo),
   ]).join(SEPARATOR);
 }
 
@@ -137,13 +157,13 @@ function summaryLines(totals: WorkTotals): string[] {
   return [
     `- ${pullRequestTotals(totals)}`,
     `- ${ticketTotals(totals)}`,
-    `- PRs reviewed: ${totals.prsReviewed}`,
+    `- ${reviewTotals(totals)}`,
     ...(uncounted.length === 0 ? [] : [`- Not counted: ${uncounted.join(", ")}`]),
   ];
 }
 
 export function leadSentence(totals: WorkTotals): string {
-  return `${plural(totals.prsMerged, "PR")} merged and ${plural(totals.ticketsCompleted, "ticket")} completed`;
+  return `${plural(totals.prsMerged, "PR")} merged, ${plural(totals.prsReviewed, "PR")} reviewed and ${plural(totals.ticketsCompleted, "ticket")} completed`;
 }
 
 function section(title: string, body: string): string {

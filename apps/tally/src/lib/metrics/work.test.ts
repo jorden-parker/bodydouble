@@ -106,6 +106,41 @@ describe("workReport reviews", () => {
     expect(result.totals.prsReviewed).toBe(2);
     expect(result.prs).toEqual([]);
   });
+
+  it("counts every review I submitted, and the reviewed PRs in each repo", () => {
+    const result = report([
+      review({ externalId: "review-2", occurredAt: "2026-10-22T10:00:00Z" }),
+      review(),
+      review({
+        externalId: "review-3",
+        url: "https://github.com/acme/api/pull/8",
+        repo: "acme/api",
+      }),
+    ]);
+
+    expect(result.reviews.map((row) => row.reviewCount)).toEqual([2, 1]);
+    expect(result.totals).toMatchObject({
+      prsReviewed: 2,
+      reviewsSubmitted: 3,
+      reviewsByRepo: [
+        { key: "acme/api", count: 1 },
+        { key: "acme/web", count: 1 },
+      ],
+    });
+  });
+
+  it("counts the merged PRs in each repo", () => {
+    const result = report([
+      pr(),
+      pr({ externalId: "pr-web", url: "https://github.com/acme/web/pull/2", repo: "acme/web" }),
+      pr({ externalId: "pr-web-2", url: "https://github.com/acme/web/pull/3", repo: "acme/web" }),
+    ]);
+
+    expect(result.totals.prsByRepo).toEqual([
+      { key: "acme/api", count: 1 },
+      { key: "acme/web", count: 2 },
+    ]);
+  });
 });
 
 describe("cycleTimeMs", () => {
