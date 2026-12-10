@@ -15,9 +15,16 @@ review and drafts. Pick a calendar quarter from **Quarter** to jump to its
 dates; sync always reaches back to the start of the current quarter, even past
 60 days. The log also lists the PRs you reviewed, one line per PR, and counts
 the reviews you submitted on them and the repos you reviewed in. Merged and
-reviewed PRs are counted per repo too. Each Shortcut epic you own stories in is
-listed with the share of the epic's stories you have finished and have in
-progress.
+reviewed PRs are counted per repo too. Under the totals are three groups of
+averages. **Weekly averages** divide PRs merged, PRs reviewed, tickets, reviews
+submitted, points and lines changed by the weeks of the period that have passed,
+so a quarter still running is averaged up to today. **Per item** gives lines and
+files per PR, points per ticket, reviews per reviewed PR and the average cycle
+times, leaving out PRs with no size and tickets with no estimate. **Activity**
+gives the days you merged, reviewed or finished something, how much per active
+day, PRs reviewed per PR merged and the busiest day. Each Shortcut epic you own
+stories in is listed with the share of the epic's stories you have finished and
+have in progress.
 
 Use **Add condition** in the filters bar to narrow the log: title contains,
 title does not contain, in epic named (type part of the name; known epics are

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { EmptyNote, LoadingNote, PageBand, ProblemAlert } from "@/components/layout/page-shell";
 import { Panel } from "@/components/neon/panels";
 import { Stream } from "@/components/neon/stream";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/metrics/work";
 import type { Epic } from "@/lib/store/epics";
 import {
+  averageGroups,
   detailParts,
   epicShares,
   formatCycleTime,
@@ -105,8 +106,15 @@ function TotalsBlock({
   notes: string[];
   children: ReactNode;
 }) {
+  const headingId = useId();
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-3">
+    <div role="group" aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
+      <h3
+        id={headingId}
+        className="font-mono text-xs tracking-wider text-muted-foreground uppercase"
+      >
+        {label}
+      </h3>
       <dl className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-3">{children}</dl>
       {notes.map((note) => (
         <p key={note} className="text-sm text-muted-foreground">
@@ -159,7 +167,8 @@ function TicketTotals({ totals }: { totals: WorkTotals }) {
   );
 }
 
-function Totals({ totals }: { totals: WorkTotals }) {
+function Totals({ report }: { report: WorkReport }) {
+  const { totals } = report;
   return (
     <section aria-label="Totals" className="grid grid-cols-1 gap-4">
       <PullRequestTotals totals={totals} />
@@ -169,6 +178,13 @@ function Totals({ totals }: { totals: WorkTotals }) {
         <Stat label="Reviews submitted" value={String(totals.reviewsSubmitted)} />
         <Stat label="Repos reviewed in" value={String(totals.reviewsByRepo.length)} />
       </TotalsBlock>
+      {averageGroups(report).map(({ label, stats, notes }) => (
+        <TotalsBlock key={label} label={label} notes={notes}>
+          {stats.map((stat) => (
+            <Stat key={stat.label} label={stat.label} value={stat.value} />
+          ))}
+        </TotalsBlock>
+      ))}
     </section>
   );
 }
@@ -331,7 +347,7 @@ function Summary({ report, dayIndex }: { report: WorkReport; dayIndex: number })
         )}
       </div>
       <WeekProgress dayIndex={dayIndex} />
-      <Totals totals={report.totals} />
+      <Totals report={report} />
       <ExportActions report={report} />
     </div>
   );

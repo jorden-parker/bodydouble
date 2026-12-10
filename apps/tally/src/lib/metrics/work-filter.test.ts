@@ -75,6 +75,7 @@ const FULL = workReport({
   epics: [makeEpic(), search],
   settings: makeSettings(),
   period: { from: "2026-10-01", to: "2026-10-31" },
+  today: "2026-11-15",
 });
 
 const ALL_PULL_REQUESTS = ["[WEB] Fix login", "[API] Rate limit", "[WEB][WIP] Spike"];

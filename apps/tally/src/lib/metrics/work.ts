@@ -30,6 +30,7 @@ export type WorkTotals = {
 };
 
 export type WorkReport = DayRange & {
+  daysCounted: number;
   totals: WorkTotals;
   prs: WorkRow[];
   reviews: ReviewRow[];
@@ -46,6 +47,7 @@ export type WorkReportInput = {
   epics: Epic[];
   settings: Settings;
   period: DayRange;
+  today: string;
 };
 
 export type DayGroup<Row> = { day: string; rows: Row[] };
@@ -58,6 +60,14 @@ export function groupByDay<Row extends { day: string }>(rows: Row[]): DayGroup<R
     else groups.push({ day: row.day, rows: [row] });
   }
   return groups;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function daysCountedIn(period: DayRange, today: string): number {
+  const lastDay = today < period.to ? today : period.to;
+  const span = Date.parse(`${lastDay}T00:00:00Z`) - Date.parse(`${period.from}T00:00:00Z`);
+  return Math.max(0, Math.round(span / DAY_MS) + 1);
 }
 
 export function cycleTimeMs(item: WorkItem): number | null {
@@ -125,6 +135,7 @@ export function workReport({
   epics,
   settings,
   period,
+  today,
 }: WorkReportInput): WorkReport {
   const { timeZone, allowList } = settings;
   const rows = allowedEvents(items, allowList)
@@ -140,6 +151,7 @@ export function workReport({
   }));
   return {
     ...period,
+    daysCounted: daysCountedIn(period, today),
     totals: totalsOf(prs, tickets, reviews),
     prs,
     reviews,

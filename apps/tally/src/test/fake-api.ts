@@ -173,6 +173,7 @@ export function makeWorkReport(period: DayRange = WORK_PERIOD): WorkReport {
   const draft = makeOpenItem("github", "Tidy the proxy", "acme/api");
   return {
     ...period,
+    daysCounted: 30,
     totals: {
       prsMerged: 1,
       additions: 120,

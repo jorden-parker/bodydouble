@@ -188,6 +188,12 @@ describe("services", () => {
 
       expect(report.prs).toHaveLength(1);
     });
+
+    it("counts the days of a running period up to today", () => {
+      const report = services(db).work({ from: "2026-10-01", to: "2026-12-31" });
+
+      expect(report.daysCounted).toBe(30);
+    });
   });
 
   it("syncs through the sync module and stamps the time", async () => {

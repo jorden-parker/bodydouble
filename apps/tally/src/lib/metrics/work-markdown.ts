@@ -1,7 +1,7 @@
 import { REVIEW_STATUS_LABELS } from "@/lib/review-status";
 import type { Epic } from "@/lib/store/epics";
 import { plural } from "@/lib/text";
-import type { BucketCount } from "./buckets";
+import { countByBucket, type BucketCount } from "./buckets";
 import {
   cycleTimeMs,
   groupByDay,
@@ -162,6 +162,90 @@ function summaryLines(totals: WorkTotals): string[] {
   ];
 }
 
+export type StatGroup = {
+  label: string;
+  stats: { label: string; value: string }[];
+  notes: string[];
+};
+
+function averageOf(total: number, count: number): string {
+  return count <= 0 ? UNKNOWN : (total / count).toFixed(1);
+}
+
+function averageCycle(rows: WorkRow[]): string {
+  const times = rows.map(cycleTimeMs).filter((time) => time !== null);
+  const total = times.reduce((sum, time) => sum + time, 0);
+  return formatCycleTime(times.length === 0 ? null : total / times.length);
+}
+
+function weeklyAverages({ totals, daysCounted }: WorkReport): StatGroup {
+  const weeks = daysCounted / 7;
+  const eachWeek = (label: string, total: number) => ({ label, value: averageOf(total, weeks) });
+  return {
+    label: "Weekly averages",
+    stats: [
+      eachWeek("PRs merged", totals.prsMerged),
+      eachWeek("PRs reviewed", totals.prsReviewed),
+      eachWeek("Tickets done", totals.ticketsCompleted),
+      eachWeek("Reviews submitted", totals.reviewsSubmitted),
+      eachWeek("Points", totals.points),
+      eachWeek("Lines changed", totals.additions + totals.deletions),
+    ],
+    notes: [`Averaged over ${plural(daysCounted, "day")} (${weeks.toFixed(1)} weeks)`],
+  };
+}
+
+function perItemAverages({ totals, prs, tickets }: WorkReport): StatGroup {
+  const sizedPrs = totals.prsMerged - totals.prsWithoutSize;
+  const estimatedTickets = totals.ticketsCompleted - totals.unestimatedTickets;
+  return {
+    label: "Per item",
+    stats: [
+      { label: "Lines per PR", value: averageOf(totals.additions + totals.deletions, sizedPrs) },
+      { label: "Files per PR", value: averageOf(totals.changedFiles, sizedPrs) },
+      { label: "Points per ticket", value: averageOf(totals.points, estimatedTickets) },
+      {
+        label: "Reviews per reviewed PR",
+        value: averageOf(totals.reviewsSubmitted, totals.prsReviewed),
+      },
+      { label: "Average PR cycle", value: averageCycle(prs) },
+      { label: "Average ticket cycle", value: averageCycle(tickets) },
+    ],
+    notes: [],
+  };
+}
+
+function activity({ totals, prs, reviews, tickets }: WorkReport): StatGroup {
+  const rows = [...prs, ...reviews, ...tickets];
+  const days = countByBucket(rows, (row) => row.day);
+  const busiest = days.reduce<BucketCount | null>(
+    (best, day) => (best === null || day.count > best.count ? day : best),
+    null,
+  );
+  return {
+    label: "Activity",
+    stats: [
+      { label: "Active days", value: String(days.length) },
+      { label: "Things per active day", value: averageOf(rows.length, days.length) },
+      {
+        label: "PRs reviewed per PR merged",
+        value: averageOf(totals.prsReviewed, totals.prsMerged),
+      },
+    ],
+    notes:
+      busiest === null ? [] : [`Busiest day ${busiest.key} with ${plural(busiest.count, "thing")}`],
+  };
+}
+
+export function averageGroups(report: WorkReport): StatGroup[] {
+  return [weeklyAverages(report), perItemAverages(report), activity(report)];
+}
+
+function averageLine({ label, stats, notes }: StatGroup): string {
+  const parts = [...stats.map((stat) => `${stat.label} ${stat.value}`), ...notes];
+  return `- ${label}: ${parts.join(SEPARATOR)}`;
+}
+
 export function leadSentence(totals: WorkTotals): string {
   return `${plural(totals.prsMerged, "PR")} merged, ${plural(totals.prsReviewed, "PR")} reviewed and ${plural(totals.ticketsCompleted, "ticket")} completed`;
 }
@@ -184,6 +268,7 @@ export function workMarkdown(report: WorkReport): string {
     `${leadSentence(totals)}.\n`,
     ...(filterSummary === undefined ? [] : [`${filterSummary}\n`]),
     section("Summary", summaryLines(totals).join("\n")),
+    section("Averages", averageGroups(report).map(averageLine).join("\n")),
     section(`PRs merged (${prs.length})`, byDay(prs)),
     section(`PRs reviewed (${reviews.length})`, byDay(reviews)),
     section(`Tickets completed (${tickets.length})`, byDay(tickets)),

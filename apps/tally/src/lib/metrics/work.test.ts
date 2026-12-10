@@ -69,7 +69,7 @@ function draft(overrides: Partial<OpenItem> = {}): OpenItem {
 }
 
 function report(items: WorkItem[], openItems: OpenItem[] = [], settings = SETTINGS) {
-  return workReport({ items, openItems, epics: [], settings, period: PERIOD });
+  return workReport({ items, openItems, epics: [], settings, period: PERIOD, today: "2026-11-15" });
 }
 
 function review(overrides: Partial<WorkItem> = {}): WorkItem {
@@ -193,9 +193,20 @@ describe("workReport", () => {
       epics,
       settings: SETTINGS,
       period: PERIOD,
+      today: "2026-11-15",
     });
 
     expect(result.epics).toEqual(epics);
+  });
+
+  it("counts the days of the period that have passed, today included", () => {
+    const daysCountedOn = (today: string) =>
+      workReport({ items: [], openItems: [], epics: [], settings: SETTINGS, period: PERIOD, today })
+        .daysCounted;
+
+    expect(daysCountedOn("2026-11-15")).toBe(31);
+    expect(daysCountedOn("2026-10-10")).toBe(10);
+    expect(daysCountedOn("2026-09-30")).toBe(0);
   });
 
   it("totals size, points and types", () => {

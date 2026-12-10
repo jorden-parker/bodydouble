@@ -73,7 +73,8 @@ describe("WorkLog", () => {
     const tickets = within(totals).getByRole("group", { name: "Tickets" });
     expect(within(tickets).getByText("3")).toBeDefined();
     expect(within(tickets).getByText("1 feature")).toBeDefined();
-    expect(within(totals).getAllByText("2 days")).toHaveLength(2);
+    expect(within(pullRequests).getByText("2 days")).toBeDefined();
+    expect(within(tickets).getByText("2 days")).toBeDefined();
   });
 
   it("says what the totals leave out beneath each block", async () => {
@@ -459,6 +460,23 @@ describe("WorkLog", () => {
     const timeline = screen.getByRole("region", { name: "Timeline" });
     expect(within(timeline).getByText("Reviewed")).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Their change" })).toBeDefined();
+  });
+
+  it("shows the weekly, per item and activity averages", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+
+    const totals = await screen.findByRole("region", { name: "Totals" });
+    const statValue = (group: string, label: string) =>
+      within(within(totals).getByRole("group", { name: group }))
+        .getByText(label)
+        .parentElement?.querySelector("dd")?.textContent;
+    expect(statValue("Weekly averages", "PRs merged")).toBe("0.2");
+    expect(statValue("Weekly averages", "Points")).toBe("0.7");
+    expect(statValue("Per item", "Lines per PR")).toBe("150.0");
+    expect(statValue("Per item", "Average PR cycle")).toBe("2 days");
+    expect(statValue("Activity", "Active days")).toBe("1");
+    expect(within(totals).getByText("Averaged over 30 days (4.3 weeks)")).toBeDefined();
+    expect(within(totals).getByText("Busiest day 2026-10-29 with 2 things")).toBeDefined();
   });
 
   it("renders Markdown in row titles", async () => {

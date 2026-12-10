@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { shiftDay } from "@/lib/metrics/buckets";
+import { dayKey, shiftDay } from "@/lib/metrics/buckets";
 import { summarize, type DayRange, type Range, type Summary } from "@/lib/metrics/summary";
 import { workReport, type WorkReport } from "@/lib/metrics/work";
 import { loadAssignedStories, type AssignedStory } from "@/lib/store/assigned-stories";
@@ -103,8 +103,9 @@ export function createServices(dependencies: SyncDependencies): Services {
         now: current,
       });
     },
-    work: (period) =>
-      workReport({
+    work: (period) => {
+      const currentSettings = loadSettings(db);
+      return workReport({
         items: completedWork(
           db,
           startOfDay(shiftDay(period.from, -1)),
@@ -112,9 +113,11 @@ export function createServices(dependencies: SyncDependencies): Services {
         ),
         openItems: loadOpenItems(db),
         epics: loadEpics(db),
-        settings: loadSettings(db),
+        settings: currentSettings,
         period,
-      }),
+        today: dayKey(now().toISOString(), currentSettings.timeZone),
+      });
+    },
     assignedStories: () => loadAssignedStories(db),
     sync,
     settings,

@@ -86,6 +86,12 @@ describe("workMarkdown", () => {
 - Tickets completed: 1 · 3 points · 1 feature · median cycle time 2 days
 - PRs reviewed: 0
 
+## Averages
+
+- Weekly averages: PRs merged 0.2 · PRs reviewed 0.0 · Tickets done 0.2 · Reviews submitted 0.0 · Points 0.7 · Lines changed 35.0 · Averaged over 30 days (4.3 weeks)
+- Per item: Lines per PR 150.0 · Files per PR 4.0 · Points per ticket 3.0 · Reviews per reviewed PR — · Average PR cycle 2 days · Average ticket cycle 2 days
+- Activity: Active days 1 · Things per active day 2.0 · PRs reviewed per PR merged 0.0 · Busiest day 2026-10-29 with 2 things
+
 ## PRs merged (1)
 
 ### 2026-10-29
@@ -114,6 +120,50 @@ None
 
 - [Tidy the proxy](https://example.test/Tidy%20the%20proxy) · acme/api · opened 2026-10-20
 `);
+  });
+
+  it("leaves the weekly averages unknown for a period that has not started", () => {
+    const markdown = workMarkdown({ ...makeWorkReport(), daysCounted: 0 });
+
+    expect(markdown).toContain(
+      "- Weekly averages: PRs merged — · PRs reviewed — · Tickets done — · Reviews submitted — · Points — · Lines changed — · Averaged over 0 days (0.0 weeks)\n",
+    );
+  });
+
+  it("averages sizes over the PRs and tickets that have them, and names the busiest day", () => {
+    const report = makeWorkReport();
+    const earlier = {
+      day: "2026-10-20",
+      occurredAt: "2026-10-20T10:00:00Z",
+      startedAt: "2026-10-18T10:00:00Z",
+    };
+    const markdown = workMarkdown({
+      ...report,
+      prs: [...report.prs, { ...makeWorkRow("pr_merged", "Unsized"), ...earlier, startedAt: null }],
+      tickets: [
+        ...report.tickets,
+        { ...makeWorkRow("story_completed", "Unestimated"), ...earlier },
+        { ...makeWorkRow("story_completed", "Another"), ...earlier },
+      ],
+      reviews: [{ ...makeWorkRow("pr_reviewed", "Their change"), ...earlier, reviewCount: 3 }],
+      totals: {
+        ...report.totals,
+        prsMerged: 2,
+        prsWithoutSize: 1,
+        ticketsCompleted: 3,
+        unestimatedTickets: 1,
+        points: 6,
+        prsReviewed: 1,
+        reviewsSubmitted: 3,
+      },
+    });
+
+    expect(markdown).toContain(
+      "- Per item: Lines per PR 150.0 · Files per PR 4.0 · Points per ticket 3.0 · Reviews per reviewed PR 3.0 · Average PR cycle 2 days · Average ticket cycle 2 days\n",
+    );
+    expect(markdown).toContain(
+      "- Activity: Active days 2 · Things per active day 3.0 · PRs reviewed per PR merged 0.5 · Busiest day 2026-10-20 with 4 things\n",
+    );
   });
 
   it("says what the totals leave out", () => {
@@ -222,6 +272,12 @@ None
     expect(markdown).toContain("0 PRs merged, 0 PRs reviewed and 0 tickets completed.");
     expect(markdown).toContain("- PRs merged: 0\n- Tickets completed: 0\n");
     expect(markdown).toContain("## PRs merged (0)\n\nNone\n");
+    expect(markdown).toContain(
+      "- Per item: Lines per PR — · Files per PR — · Points per ticket — · Reviews per reviewed PR — · Average PR cycle — · Average ticket cycle —\n",
+    );
+    expect(markdown).toContain(
+      "- Activity: Active days 0 · Things per active day — · PRs reviewed per PR merged —\n",
+    );
     expect(markdown).toContain("## Up for review (0)\n\nNone\n");
     expect(markdown).toContain("## Drafts in progress (0)\n\nNone\n");
     expect(markdown).toContain("## Epics (0)\n\nNone\n");
