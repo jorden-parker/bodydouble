@@ -18,12 +18,14 @@ Shortcut epic you own stories in, with the share of the epic's stories you have
 finished and have in progress.
 
 Use **Add condition** in the filters bar to narrow the log: title contains,
-title does not contain, epic is, ticket type is and state is. **Match** says
-whether work must meet all conditions or any of them. Epic shares follow the
-same conditions story by story, so "epic is Billing" with "title contains [WEB]"
-gives the share of Billing's `[WEB]` stories. Merged PRs and reviews are judged
-by the title conditions only, because they are not tied to epics. Totals and
-exports follow the filter and say which conditions were applied.
+title does not contain, epic name contains (type part of the name; known epics
+are suggested), ticket type is and state is. The **AND** between conditions
+means work must meet all of them; click it to switch to **OR**. Epic shares
+follow the same conditions story by story, so "epic name contains Billing" AND
+"title contains [WEB]" gives the share of Billing's `[WEB]` stories. Merged PRs
+and reviews are judged by the title conditions only, because they are not tied
+to epics. Totals and exports follow the filter and say which conditions were
+applied.
 
 Copy the report as Markdown, download it as Markdown, or choose **Download PDF**
 and then "Save as PDF" in the print dialog.

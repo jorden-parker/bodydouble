@@ -158,10 +158,11 @@ one search at a time stand in for the bundled request. `/work` renders
 `src/components/work/work-log.tsx`, which exports Markdown from
 `src/lib/metrics/work-markdown.ts` and PDF. `applyFilter`
 (`src/lib/metrics/work-filter.ts`) narrows the loaded report on the client by
-the conditions in `work-filter-bar.tsx` (match all or any), recomputes totals
-and epic shares, and sets `filterSummary`. Ticket conditions (epic, type, state)
-do not apply to PRs. PDF goes through `window.print()` with the `@media print`
-rules in `src/app/neon.css`. `/tickets` renders
+the conditions in `work-filter-bar.tsx` (one AND/OR toggle for all of them; epic
+conditions match the epic name, ignoring case), recomputes totals and epic
+shares, and sets `filterSummary`. Ticket conditions (epic, type, state) do not
+apply to PRs. PDF goes through `window.print()` with the `@media print` rules in
+`src/app/neon.css`. `/tickets` renders
 `src/components/tickets/assigned-tickets.tsx`, which filters and groups by
 status through `src/lib/metrics/status-groups.ts`. `use-dashboard.ts` owns
 dashboard state and triggers one automatic sync per load when data is older than

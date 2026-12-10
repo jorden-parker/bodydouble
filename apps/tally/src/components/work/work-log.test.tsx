@@ -286,7 +286,7 @@ describe("WorkLog", () => {
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
     await screen.findByRole("region", { name: "Epics" });
 
-    addCondition("epic", "7");
+    addCondition("epic", "billing");
     addCondition("title", "[web]");
 
     const timeline = screen.getByRole("region", { name: "Timeline" });
@@ -294,7 +294,9 @@ describe("WorkLog", () => {
     expect(within(timeline).queryByRole("link", { name: "Ship tally" })).toBeNull();
     expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
     expect(
-      screen.getByText('Only work matching all of: epic is "Billing", title contains "[web]".'),
+      screen.getByText(
+        'Only work matching all of: epic name contains "billing", title contains "[web]".',
+      ),
     ).toBeDefined();
     const epics = screen.getByRole("region", { name: "Epics" });
     expect(
@@ -302,6 +304,20 @@ describe("WorkLog", () => {
     ).toBeDefined();
     const download = screen.getByRole("link", { name: "Download .md" });
     expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("## PRs merged (0)");
+  });
+
+  it("suggests the known epics while typing an epic name", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+    await screen.findByRole("region", { name: "Timeline" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+    fireEvent.change(screen.getByLabelText("Condition 1 field"), { target: { value: "epic" } });
+
+    const input = screen.getByLabelText("Condition 1 value");
+    const suggestions = document.getElementById(input.getAttribute("list") ?? "");
+    expect(
+      [...(suggestions?.querySelectorAll("option") ?? [])].map((option) => option.value),
+    ).toEqual(["Billing"]);
   });
 
   it("switches to matching any condition and drops a removed one", async () => {
@@ -313,7 +329,9 @@ describe("WorkLog", () => {
     const timeline = screen.getByRole("region", { name: "Timeline" });
     expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Match"), { target: { value: "any" } });
+    expect(screen.getByRole("button", { name: "AND" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "AND" }));
+    expect(screen.getByRole("button", { name: "OR" })).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Ship it" })).toBeDefined();
     expect(within(timeline).getByRole("link", { name: "Ship tally" })).toBeDefined();
 

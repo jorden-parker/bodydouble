@@ -1,10 +1,10 @@
-import type { Epic, EpicStory } from "@/lib/store/epics";
+import type { EpicStory } from "@/lib/store/epics";
 import { totalsOf, type WorkReport, type WorkRow } from "./work";
 
 export const CONDITION_FIELDS = {
   title: "title contains",
   titleExcludes: "title does not contain",
-  epic: "epic is",
+  epic: "epic name contains",
   storyType: "ticket type is",
   state: "state is",
 } as const;
@@ -17,7 +17,7 @@ export type WorkFilter = { match: "all" | "any"; conditions: WorkCondition[] };
 
 type Candidate = {
   title: string;
-  story: { epicId: string | null; storyType: string | null; stateType: string | null } | null;
+  story: { epicName: string | null; storyType: string | null; stateType: string | null } | null;
 };
 
 function test({ field, value }: WorkCondition, { title, story }: Candidate): boolean | null {
@@ -26,8 +26,8 @@ function test({ field, value }: WorkCondition, { title, story }: Candidate): boo
   if (field === "title") return titleHas;
   if (field === "titleExcludes") return !titleHas;
   if (story === null) return null;
-  const storyValue = { epic: story.epicId, storyType: story.storyType, state: story.stateType };
-  return storyValue[field] === value;
+  if (field === "epic") return story.epicName?.toLowerCase().includes(needle) ?? false;
+  return { storyType: story.storyType, state: story.stateType }[field] === value;
 }
 
 function matches(filter: WorkFilter, candidate: Candidate): boolean {
@@ -42,11 +42,10 @@ function activeConditions(filter: WorkFilter): WorkFilter {
   return { ...filter, conditions: filter.conditions.filter(({ value }) => value.trim() !== "") };
 }
 
-export function describeFilter(filter: WorkFilter, epics: Epic[]): string {
-  const parts = activeConditions(filter).conditions.map(({ field, value }) => {
-    const shown = field === "epic" ? (epics.find(({ id }) => id === value)?.name ?? value) : value;
-    return `${CONDITION_FIELDS[field]} "${shown.trim()}"`;
-  });
+export function describeFilter(filter: WorkFilter): string {
+  const parts = activeConditions(filter).conditions.map(
+    ({ field, value }) => `${CONDITION_FIELDS[field]} "${value.trim()}"`,
+  );
   return `Only work matching ${filter.match} of: ${parts.join(", ")}.`;
 }
 
@@ -54,7 +53,7 @@ export function applyFilter(report: WorkReport, filter: WorkFilter): WorkReport 
   const active = activeConditions(filter);
   if (active.conditions.length === 0) return report;
   const epicOfStory = new Map(
-    report.epics.flatMap((epic) => epic.stories.map((story) => [story.id, epic.id] as const)),
+    report.epics.flatMap((epic) => epic.stories.map((story) => [story.id, epic.name] as const)),
   );
   const keepPullRequests = <Row extends { title: string }>(rows: Row[]) =>
     rows.filter((row) => matches(active, { title: row.title, story: null }));
@@ -62,15 +61,15 @@ export function applyFilter(report: WorkReport, filter: WorkFilter): WorkReport 
     matches(active, {
       title: row.title,
       story: {
-        epicId: epicOfStory.get(row.externalId) ?? null,
+        epicName: epicOfStory.get(row.externalId) ?? null,
         storyType: row.storyType,
         stateType: "done",
       },
     });
-  const keepEpicStory = (epicId: string) => (story: EpicStory) =>
+  const keepEpicStory = (epicName: string) => (story: EpicStory) =>
     matches(active, {
       title: story.title,
-      story: { epicId, storyType: story.storyType, stateType: story.stateType },
+      story: { epicName, storyType: story.storyType, stateType: story.stateType },
     });
   const prs = keepPullRequests(report.prs);
   const reviews = keepPullRequests(report.reviews);
@@ -84,8 +83,8 @@ export function applyFilter(report: WorkReport, filter: WorkFilter): WorkReport 
     upForReview: keepPullRequests(report.upForReview),
     drafts: keepPullRequests(report.drafts),
     epics: report.epics
-      .map((epic) => ({ ...epic, stories: epic.stories.filter(keepEpicStory(epic.id)) }))
+      .map((epic) => ({ ...epic, stories: epic.stories.filter(keepEpicStory(epic.name)) }))
       .filter((epic) => epic.stories.length > 0),
-    filterSummary: describeFilter(active, report.epics),
+    filterSummary: describeFilter(active),
   };
 }

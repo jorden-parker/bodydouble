@@ -478,7 +478,7 @@ export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
             <WorkFilterBar
               filter={filter}
               onChange={setFilter}
-              epics={report.epics}
+              epicNames={report.epics.map((epic) => epic.name)}
               storyTypes={storyTypesIn(report)}
             />
             <Report report={applyFilter(report, filter)} dayIndex={dayIndex} />
