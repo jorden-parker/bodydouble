@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeWorkReport, makeWorkRow } from "@/test/fake-api";
+import { makeEpic, makeWorkReport, makeWorkRow } from "@/test/fake-api";
 import { detailParts, formatCycleTime, prNumber, workMarkdown } from "./work-markdown";
 
 const MINUTE_MS = 60_000;
@@ -84,12 +84,17 @@ describe("workMarkdown", () => {
 
 - PRs merged: 1 · +120 −30 across 4 files · median cycle time 2 days
 - Tickets completed: 1 · 3 points · 1 feature · median cycle time 2 days
+- PRs reviewed: 0
 
 ## PRs merged (1)
 
 ### 2026-10-29
 
 - [Ship it](https://example.test/Ship%20it) · acme/api · +120 −30 · 4 files · merged in 2 days
+
+## PRs reviewed (0)
+
+None
 
 ## Tickets completed (1)
 
@@ -134,18 +139,47 @@ describe("workMarkdown", () => {
     expect(markdown).toContain("· opened 2026-10-20 · awaiting review\n");
   });
 
-  it("rounds epic shares and reads an epic with no stories as 0%", () => {
-    const [billing] = makeWorkReport().epics;
+  it("rounds epic shares, counts only my stories, and reads an epic with no stories as 0%", () => {
+    const billing = makeEpic();
     const markdown = workMarkdown({
       ...makeWorkReport(),
       epics: [
-        { ...billing, totalStories: 3, doneByMe: 2, inProgressByMe: 1 },
-        { ...billing, name: "Empty", totalStories: 0, doneByMe: 0, inProgressByMe: 0 },
+        { ...billing, stories: billing.stories.slice(0, 3) },
+        { ...billing, name: "Theirs", stories: [{ title: "x", stateType: "done", isMine: false }] },
+        { ...billing, name: "Empty", stories: [] },
       ],
     });
 
     expect(markdown).toContain("2 of 3 stories done by me (67%) · 1 in progress (33%)");
+    expect(markdown).toContain("0 of 1 stories done by me (0%) · 0 in progress (0%)");
     expect(markdown).toContain("0 of 0 stories done by me (0%) · 0 in progress (0%)");
+  });
+
+  it("lists reviewed PRs by day with their repo and number", () => {
+    const row = {
+      ...makeWorkRow("pr_reviewed", "Their change"),
+      url: "https://github.com/acme/web/pull/7",
+      repo: "acme/web",
+    };
+    const report = makeWorkReport();
+    const markdown = workMarkdown({
+      ...report,
+      reviews: [row],
+      totals: { ...report.totals, prsReviewed: 1 },
+    });
+
+    expect(markdown).toContain("- PRs reviewed: 1\n");
+    expect(markdown).toContain(
+      "## PRs reviewed (1)\n\n### 2026-10-29\n\n- [Their change](https://github.com/acme/web/pull/7) · acme/web · #7\n",
+    );
+  });
+
+  it("says which title filter the report was cut to", () => {
+    const markdown = workMarkdown({ ...makeWorkReport(), titleFilter: "[WEB]" });
+
+    expect(markdown).toContain(
+      '1 PR merged and 1 ticket completed.\n\nOnly work with "[WEB]" in the title.\n',
+    );
   });
 
   it("escapes brackets in titles so links stay intact", () => {

@@ -9,8 +9,9 @@ import {
   type ReviewablePullRequest,
 } from "@/lib/github/pull-requests";
 import { fetchReviewedPrs } from "@/lib/github/reviews";
+import { quarterOf } from "@/lib/metrics/quarters";
 import type { ShortcutGet } from "@/lib/shortcut/client";
-import { fetchEpicProgress } from "@/lib/shortcut/epics";
+import { fetchEpics } from "@/lib/shortcut/epics";
 import { linkPullRequests, type PullRequestsByRole } from "@/lib/shortcut/link";
 import {
   countInProgressStories,
@@ -28,7 +29,7 @@ import {
 } from "@/lib/shortcut/stories";
 import { storyIdsIn } from "@/lib/shortcut/story-refs";
 import { replaceAssignedStories } from "@/lib/store/assigned-stories";
-import { replaceEpicProgress } from "@/lib/store/epics";
+import { replaceEpics } from "@/lib/store/epics";
 import { upsertEvents, type EventSource } from "@/lib/store/events";
 import { replaceOpenItems } from "@/lib/store/open-items";
 import { replacePullRequestReviews } from "@/lib/store/pull-request-reviews";
@@ -69,6 +70,12 @@ function dayOf(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+function syncStartDay(now: Date): string {
+  const windowStart = dayOf(daysFrom(now, -SYNC_WINDOW_DAYS));
+  const quarterStart = quarterOf(dayOf(now)).from;
+  return quarterStart < windowStart ? quarterStart : windowStart;
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -83,7 +90,7 @@ async function syncGitHub(
   result: SyncResult,
   now: Date,
 ): Promise<GitHubSync> {
-  const sinceDate = dayOf(daysFrom(now, -SYNC_WINDOW_DAYS));
+  const sinceDate = syncStartDay(now);
   const results = await Promise.allSettled([
     fetchReviewedPrs(run, sinceDate),
     fetchAuthoredPrs(run, sinceDate),
@@ -135,7 +142,7 @@ async function syncShortcut(
 ): Promise<ShortcutSync> {
   const mentionName = await fetchMentionName(get);
   const window = {
-    fromDay: dayOf(daysFrom(now, -SYNC_WINDOW_DAYS)),
+    fromDay: syncStartDay(now),
     toDay: dayOf(daysFrom(now, 1)),
   };
   const completedStories = await fetchCompletedStories(get, mentionName, window);
@@ -153,7 +160,7 @@ async function syncShortcut(
     db,
     owned.map((story) => toAssignedStory(story, context.states)),
   );
-  replaceEpicProgress(db, await fetchEpicProgress(get, owned, context.states));
+  replaceEpics(db, await fetchEpics(get, owned, context.states));
   return {
     assigned: owned
       .filter((story) => isOpenStory(story, context.states))

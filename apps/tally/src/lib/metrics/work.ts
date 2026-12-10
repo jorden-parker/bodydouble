@@ -1,4 +1,4 @@
-import type { EpicProgress } from "@/lib/store/epics";
+import type { Epic } from "@/lib/store/epics";
 import type { OpenItem } from "@/lib/store/open-items";
 import type { Settings } from "@/lib/store/settings";
 import type { WorkItem } from "@/lib/store/work";
@@ -21,21 +21,24 @@ export type WorkTotals = {
   ticketsByType: BucketCount[];
   medianPrCycleMs: number | null;
   medianTicketCycleMs: number | null;
+  prsReviewed: number;
 };
 
 export type WorkReport = DayRange & {
   totals: WorkTotals;
   prs: WorkRow[];
+  reviews: WorkRow[];
   tickets: WorkRow[];
   upForReview: OpenRow[];
   drafts: OpenRow[];
-  epics: EpicProgress[];
+  epics: Epic[];
+  titleFilter?: string;
 };
 
 export type WorkReportInput = {
   items: WorkItem[];
   openItems: OpenItem[];
-  epics: EpicProgress[];
+  epics: Epic[];
   settings: Settings;
   period: DayRange;
 };
@@ -72,7 +75,7 @@ function sum(values: (number | null)[]): number {
   return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-function totalsOf(prs: WorkRow[], tickets: WorkRow[]): WorkTotals {
+function totalsOf(prs: WorkRow[], tickets: WorkRow[], reviews: WorkRow[]): WorkTotals {
   const typedTickets = tickets.flatMap(({ storyType }) => (storyType === null ? [] : [storyType]));
   return {
     prsMerged: prs.length,
@@ -86,6 +89,30 @@ function totalsOf(prs: WorkRow[], tickets: WorkRow[]): WorkTotals {
     ticketsByType: countByBucket(typedTickets, (storyType) => storyType),
     medianPrCycleMs: medianCycleTime(prs),
     medianTicketCycleMs: medianCycleTime(tickets),
+    prsReviewed: reviews.length,
+  };
+}
+
+export function filterReport(report: WorkReport, titleText: string): WorkReport {
+  const needle = titleText.trim().toLowerCase();
+  if (needle === "") return report;
+  const keep = <Row extends { title: string }>(rows: Row[]) =>
+    rows.filter((row) => row.title.toLowerCase().includes(needle));
+  const prs = keep(report.prs);
+  const tickets = keep(report.tickets);
+  const reviews = keep(report.reviews);
+  return {
+    ...report,
+    totals: totalsOf(prs, tickets, reviews),
+    prs,
+    reviews,
+    tickets,
+    upForReview: keep(report.upForReview),
+    drafts: keep(report.drafts),
+    epics: report.epics
+      .map((epic) => ({ ...epic, stories: keep(epic.stories) }))
+      .filter((epic) => epic.stories.length > 0),
+    titleFilter: titleText.trim(),
   };
 }
 
@@ -103,14 +130,21 @@ export function workReport({
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   const prs = rows.filter((row) => row.kind === "pr_merged");
   const tickets = rows.filter((row) => row.kind === "story_completed");
+  const reviewedUrls = new Set<string>();
+  const reviews = rows.filter((row) => {
+    if (row.kind !== "pr_reviewed" || reviewedUrls.has(row.url)) return false;
+    reviewedUrls.add(row.url);
+    return true;
+  });
   const open = openPullRequests(openItems, allowList).map((item) => ({
     ...item,
     day: dayKey(item.openedAt, timeZone),
   }));
   return {
     ...period,
-    totals: totalsOf(prs, tickets),
+    totals: totalsOf(prs, tickets, reviews),
     prs,
+    reviews,
     tickets,
     upForReview: open.filter((item) => !item.isDraft),
     drafts: open.filter((item) => item.isDraft),

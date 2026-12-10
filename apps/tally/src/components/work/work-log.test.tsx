@@ -272,12 +272,74 @@ describe("WorkLog", () => {
     ).toBeDefined();
   });
 
+  it("narrows epic shares to the stories with the filter text", async () => {
+    render(<WorkLog api={fakeApi()} now={now} />);
+    await screen.findByRole("region", { name: "Epics" });
+
+    fireEvent.change(screen.getByLabelText("Filter by title"), { target: { value: "[web]" } });
+
+    const epics = screen.getByRole("region", { name: "Epics" });
+    expect(
+      within(epics).getByText("1 of 2 stories done by me (50%) · 1 in progress (50%)"),
+    ).toBeDefined();
+  });
+
   it("says when no epics have my stories", async () => {
     const fetchWork = async () => ({ ...makeWorkReport(), epics: [] });
     render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
 
     const epics = await screen.findByRole("region", { name: "Epics" });
     expect(within(epics).getByText("None of your stories are in an epic.")).toBeDefined();
+  });
+
+  it("filters the report to work with the typed text in its title", async () => {
+    const report = makeWorkReport();
+    const fetchWork = async () => ({
+      ...report,
+      tickets: [...report.tickets, makeWorkRow("story_completed", "[WEB] Fix login")],
+    });
+    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
+    await screen.findByRole("region", { name: "Timeline" });
+
+    fireEvent.change(screen.getByLabelText("Filter by title"), { target: { value: "[web]" } });
+
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(within(timeline).getByRole("link", { name: "[WEB] Fix login" })).toBeDefined();
+    expect(within(timeline).queryByRole("link", { name: "Ship it" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "1 things shipped." })).toBeDefined();
+    expect(screen.getByText("Only work with “[web]” in the title.")).toBeDefined();
+    const download = screen.getByRole("link", { name: "Download .md" });
+    expect(decodeURIComponent(download.getAttribute("href") ?? "")).toContain("## PRs merged (0)");
+  });
+
+  it("jumps to a quarter's dates when one is picked", async () => {
+    const fetchWork = vi.fn(async (period) => makeWorkReport(period));
+    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
+    await screen.findByRole("region", { name: "Timeline" });
+
+    fireEvent.change(screen.getByLabelText("Quarter"), { target: { value: "2026-07-01" } });
+
+    await waitFor(() =>
+      expect(fetchWork).toHaveBeenLastCalledWith({ from: "2026-07-01", to: "2026-09-30" }),
+    );
+    expect((screen.getByLabelText("Quarter") as HTMLSelectElement).value).toBe("2026-07-01");
+  });
+
+  it("shows reviewed PRs in the totals and on the timeline", async () => {
+    const report = makeWorkReport();
+    const fetchWork = async () => ({
+      ...report,
+      reviews: [makeWorkRow("pr_reviewed", "Their change")],
+      totals: { ...report.totals, prsReviewed: 1 },
+    });
+    render(<WorkLog api={fakeApi({ fetchWork })} now={now} />);
+
+    const totals = await screen.findByRole("region", { name: "Totals" });
+    const reviews = within(totals).getByRole("group", { name: "Reviews" });
+    expect(within(reviews).getByText("1")).toBeDefined();
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(within(timeline).getByText("Reviewed")).toBeDefined();
+    expect(within(timeline).getByRole("link", { name: "Their change" })).toBeDefined();
   });
 
   it("renders Markdown in row titles", async () => {

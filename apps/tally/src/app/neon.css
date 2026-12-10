@@ -116,6 +116,7 @@
 
 @media print {
   .page-band input,
+  .page-band select,
   .app-main button,
   .app-main a[download] {
     display: none;

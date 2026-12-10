@@ -5,7 +5,7 @@ import type { ShortcutGet } from "@/lib/shortcut/client";
 import { openDatabase } from "@/lib/store/database";
 import { eventsBetween } from "@/lib/store/events";
 import { loadAssignedStories } from "@/lib/store/assigned-stories";
-import { loadEpicProgress } from "@/lib/store/epics";
+import { loadEpics } from "@/lib/store/epics";
 import { loadOpenItems } from "@/lib/store/open-items";
 import { loadSettings, loadSnapshots, saveSettings } from "@/lib/store/settings";
 import { loadTickets } from "@/lib/store/tickets";
@@ -200,35 +200,31 @@ const FINISHED_STORY = shortcutStory(41, "Old chore", {
   completed_at: "2026-03-01T09:00:00Z",
 });
 
+const SHORTCUT_ANSWERS: Record<string, unknown> = {
+  "/api/v3/member": { mention_name: "jorden" },
+  "/api/v3/members": [
+    { id: "member-jorden", profile: { name: "Jorden" } },
+    { id: "member-ada", profile: { name: "Ada" } },
+  ],
+  "/api/v3/workflows": [
+    {
+      states: [
+        { id: 500, name: "In Progress", type: "started", position: 2 },
+        { id: 501, name: "Done", type: "done", position: 3 },
+      ],
+    },
+  ],
+  "/api/v3/epics/7": { id: 7, name: "Billing", app_url: "https://app.shortcut.com/acme/epic/7" },
+  "/api/v3/epics/7/stories": [
+    { id: 31, name: "Plan the rollout", workflow_state_id: 500, archived: false },
+    { id: 41, name: "Old chore", workflow_state_id: 501, archived: false },
+    { id: 90, name: "[WEB] Someone else's", workflow_state_id: 500, archived: false },
+  ],
+  "/api/v3/stories/77": shortcutStory(77, "Retry on timeout", { owner_ids: ["member-ada"] }),
+};
+
 const fakeShortcut: ShortcutGet = async <T>(path: string) => {
-  if (path.endsWith("/member")) return { mention_name: "jorden" } as T;
-  if (path.endsWith("/members")) {
-    return [
-      { id: "member-jorden", profile: { name: "Jorden" } },
-      { id: "member-ada", profile: { name: "Ada" } },
-    ] as T;
-  }
-  if (path.endsWith("/workflows")) {
-    return [
-      {
-        states: [
-          { id: 500, name: "In Progress", type: "started", position: 2 },
-          { id: 501, name: "Done", type: "done", position: 3 },
-        ],
-      },
-    ] as T;
-  }
-  if (path.endsWith("/epics/7")) {
-    return {
-      id: 7,
-      name: "Billing",
-      app_url: "https://app.shortcut.com/acme/epic/7",
-      stats: { num_stories_total: 8 },
-    } as T;
-  }
-  if (path.includes("/stories/77")) {
-    return shortcutStory(77, "Retry on timeout", { owner_ids: ["member-ada"] }) as T;
-  }
+  if (path in SHORTCUT_ANSWERS) return SHORTCUT_ANSWERS[path] as T;
   const query = new URL(path, "https://api.app.shortcut.com").searchParams.get("query") ?? "";
   if (query.includes("!is:archived")) {
     return { data: [ASSIGNED_STORY, FINISHED_STORY], next: null } as T;
@@ -264,7 +260,9 @@ describe("syncAll", () => {
 
     await syncAll({ db, run, shortcut: fakeShortcut, now: () => NOW });
 
-    const work = completedWork(db, "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z");
+    const work = completedWork(db, "2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z").filter(
+      (item) => item.kind !== "pr_reviewed",
+    );
     expect(work.map((item) => [item.title, item.additions, item.points])).toEqual([
       ["Ship tally", null, 3],
       ["PR 4", 120, null],
@@ -293,14 +291,16 @@ describe("syncAll", () => {
 
     await syncAll({ db, run, shortcut: fakeShortcut, now: () => NOW });
 
-    expect(loadEpicProgress(db)).toEqual([
+    expect(loadEpics(db)).toEqual([
       {
         id: "7",
         name: "Billing",
         url: "https://app.shortcut.com/acme/epic/7",
-        totalStories: 8,
-        doneByMe: 1,
-        inProgressByMe: 1,
+        stories: [
+          { title: "Plan the rollout", stateType: "started", isMine: true },
+          { title: "Old chore", stateType: "done", isMine: true },
+          { title: "[WEB] Someone else's", stateType: "started", isMine: false },
+        ],
       },
     ]);
   });
@@ -407,6 +407,16 @@ describe("syncAll", () => {
     expect(searches).toContain("is:pr author:jorden-parker updated:>=2026-08-31 sort:updated-desc");
     expect(searches).toContain(
       "is:pr reviewed-by:jorden-parker -author:jorden-parker updated:>=2026-08-31",
+    );
+  });
+
+  it("reaches back to the start of the quarter when that is more than 60 days ago", async () => {
+    const { run, calls } = fakeGitHub();
+
+    await syncAll({ db, run, shortcut: fakeShortcut, now: () => new Date("2026-12-10T12:00:00Z") });
+
+    expect(searchesIn(calls)).toContain(
+      "is:pr reviewed-by:jorden-parker -author:jorden-parker updated:>=2026-10-01",
     );
   });
 

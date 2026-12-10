@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { OpenItem } from "@/lib/store/open-items";
 import type { Settings } from "@/lib/store/settings";
 import type { WorkItem } from "@/lib/store/work";
-import { cycleTimeMs, groupByDay, workReport } from "./work";
+import { makeEpic } from "@/test/fake-api";
+import { cycleTimeMs, filterReport, groupByDay, workReport } from "./work";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -71,6 +72,87 @@ function report(items: WorkItem[], openItems: OpenItem[] = [], settings = SETTIN
   return workReport({ items, openItems, epics: [], settings, period: PERIOD });
 }
 
+function review(overrides: Partial<WorkItem> = {}): WorkItem {
+  return {
+    ...pr(),
+    kind: "pr_reviewed",
+    externalId: "review-1",
+    occurredAt: "2026-10-20T10:00:00Z",
+    title: "Their change",
+    url: "https://github.com/acme/web/pull/7",
+    repo: "acme/web",
+    startedAt: null,
+    additions: null,
+    deletions: null,
+    changedFiles: null,
+    ...overrides,
+  };
+}
+
+describe("workReport reviews", () => {
+  it("lists each reviewed PR once, at my latest review in the period, and counts them", () => {
+    const result = report([
+      review({ externalId: "review-2", occurredAt: "2026-10-22T10:00:00Z" }),
+      review(),
+      review({ externalId: "review-3", url: "https://github.com/acme/web/pull/8" }),
+      review({ externalId: "too-early", occurredAt: "2026-09-20T10:00:00Z", url: "x/pull/9" }),
+      review({ externalId: "blocked", repo: "stranger/lib", url: "y/pull/1" }),
+    ]);
+
+    expect(result.reviews.map((row) => [row.url, row.day])).toEqual([
+      ["https://github.com/acme/web/pull/7", "2026-10-22"],
+      ["https://github.com/acme/web/pull/8", "2026-10-20"],
+    ]);
+    expect(result.totals.prsReviewed).toBe(2);
+    expect(result.prs).toEqual([]);
+  });
+
+  it("filters reviews by title too", () => {
+    const result = filterReport(
+      report([review(), review({ title: "[WEB] Nav", url: "z/pull/2" })]),
+      "[web]",
+    );
+
+    expect(result.reviews.map((row) => row.title)).toEqual(["[WEB] Nav"]);
+    expect(result.totals.prsReviewed).toBe(1);
+  });
+});
+
+describe("filterReport", () => {
+  const full = report(
+    [
+      pr({ title: "[WEB] Fix login" }),
+      pr({ externalId: "pr-2", title: "[API] Rate limit", additions: 10 }),
+      ticket({ title: "[web] Polish header" }),
+      ticket({ externalId: "22", title: "Billing export", points: 5 }),
+    ],
+    [draft({ title: "[WEB] Draft nav" }), draft({ externalId: "d-2", title: "Other draft" })],
+  );
+
+  it("keeps work whose title contains the text, ignoring case, and totals only that", () => {
+    const filtered = filterReport(full, "[web]");
+
+    expect(filtered.prs.map((row) => row.title)).toEqual(["[WEB] Fix login"]);
+    expect(filtered.tickets.map((row) => row.title)).toEqual(["[web] Polish header"]);
+    expect(filtered.drafts.map((row) => row.title)).toEqual(["[WEB] Draft nav"]);
+    expect(filtered.totals).toMatchObject({ prsMerged: 1, additions: 120, points: 3 });
+    expect(filtered.titleFilter).toBe("[web]");
+  });
+
+  it("narrows each epic to its stories with the text, dropping epics with none", () => {
+    const search = { ...makeEpic(), id: "9", name: "Search", stories: [] };
+    const filtered = filterReport({ ...full, epics: [makeEpic(), search] }, "[web]");
+
+    expect(
+      filtered.epics.map((epic) => [epic.id, epic.stories.map((story) => story.title)]),
+    ).toEqual([["7", ["[WEB] Invoice page", "[WEB] Receipt email"]]]);
+  });
+
+  it("leaves the report alone when the text is blank", () => {
+    expect(filterReport(full, "  ")).toBe(full);
+  });
+});
+
 describe("cycleTimeMs", () => {
   it("measures from the start to the completion", () => {
     expect(cycleTimeMs(pr())).toBe(4 * HOUR_MS);
@@ -112,17 +194,8 @@ describe("workReport", () => {
     ]);
   });
 
-  it("carries the epic progress through whatever the period", () => {
-    const epics = [
-      {
-        id: "7",
-        name: "Billing",
-        url: "https://app.shortcut.com/acme/epic/7",
-        totalStories: 10,
-        doneByMe: 2,
-        inProgressByMe: 1,
-      },
-    ];
+  it("carries the epics through whatever the period", () => {
+    const epics = [makeEpic()];
 
     const result = workReport({
       items: [],

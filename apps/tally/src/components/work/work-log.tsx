@@ -7,14 +7,16 @@ import { Stream } from "@/components/neon/stream";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { dayKey } from "@/lib/metrics/buckets";
+import { recentQuarters } from "@/lib/metrics/quarters";
 import {
+  filterReport,
   groupByDay,
   type OpenRow,
   type WorkReport,
   type WorkRow,
   type WorkTotals,
 } from "@/lib/metrics/work";
-import type { EpicProgress } from "@/lib/store/epics";
+import type { Epic } from "@/lib/store/epics";
 import {
   detailParts,
   epicShares,
@@ -41,6 +43,12 @@ const PULL_REQUEST_STYLE = {
   text: "text-ink-amber",
   dot: "bg-ink-amber",
 };
+const REVIEW_STYLE = {
+  label: "Reviewed",
+  text: "text-ink-blue",
+  dot: "bg-ink-blue",
+};
+const QUARTERS_LISTED = 6;
 const TICKET_STYLE = {
   label: "Done",
   text: "text-ink-mint",
@@ -145,6 +153,9 @@ function Totals({ totals }: { totals: WorkTotals }) {
     <section aria-label="Totals" className="grid grid-cols-1 gap-4">
       <PullRequestTotals totals={totals} />
       <TicketTotals totals={totals} />
+      <TotalsBlock label="Reviews" notes={[]}>
+        <Stat label="PRs reviewed" value={String(totals.prsReviewed)} />
+      </TotalsBlock>
     </section>
   );
 }
@@ -163,7 +174,12 @@ function RowLink({ row }: { row: WorkRow | OpenRow }) {
 }
 
 function TimelineItem({ row }: { row: WorkRow }) {
-  const style = row.kind === "pr_merged" ? PULL_REQUEST_STYLE : TICKET_STYLE;
+  const style =
+    row.kind === "pr_merged"
+      ? PULL_REQUEST_STYLE
+      : row.kind === "pr_reviewed"
+        ? REVIEW_STYLE
+        : TICKET_STYLE;
   return (
     <li className="relative flex flex-col gap-1 py-3">
       <span
@@ -297,6 +313,11 @@ function Summary({ report, dayIndex }: { report: WorkReport; dayIndex: number })
           {leadSentence(report.totals)}, {formatDayMonth(report.from)} to{" "}
           {formatDayMonth(report.to)}
         </p>
+        {report.titleFilter === undefined ? null : (
+          <p className="text-sm text-muted-foreground">
+            Only work with “{report.titleFilter}” in the title.
+          </p>
+        )}
       </div>
       <WeekProgress dayIndex={dayIndex} />
       <Totals totals={report.totals} />
@@ -332,7 +353,7 @@ function OpenPullRequests({ title, emptyNote, rows }: OpenPullRequestsProps) {
   );
 }
 
-function Epics({ epics }: { epics: EpicProgress[] }) {
+function Epics({ epics }: { epics: Epic[] }) {
   return (
     <Panel title="Epics">
       <div className="flex flex-col gap-2">
@@ -368,7 +389,7 @@ function Epics({ epics }: { epics: EpicProgress[] }) {
 }
 
 function Report({ report, dayIndex }: { report: WorkReport; dayIndex: number }) {
-  const timelineRows = [...report.prs, ...report.tickets].sort((first, second) =>
+  const timelineRows = [...report.prs, ...report.reviews, ...report.tickets].sort((first, second) =>
     second.occurredAt.localeCompare(first.occurredAt),
   );
   return (
@@ -399,15 +420,38 @@ function Report({ report, dayIndex }: { report: WorkReport; dayIndex: number }) 
 
 export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
   const { period, setPeriod, report, problem } = useWorkLog(api, now);
+  const [titleText, setTitleText] = useState("");
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const weekday = new Date(`${dayKey(now().toISOString(), timeZone)}T00:00:00Z`).getUTCDay();
   const dayIndex = (weekday + 6) % 7;
+  const quarters = recentQuarters(dayKey(now().toISOString(), timeZone), QUARTERS_LISTED);
+  const pickedQuarter = quarters.find(
+    (quarter) => quarter.from === period.from && quarter.to === period.to,
+  );
 
   return (
     <>
       <PageBand>
         <h1 className="page-title">Work log</h1>
         <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Quarter
+            <select
+              value={pickedQuarter?.from ?? ""}
+              onChange={(event) => {
+                const quarter = quarters.find(({ from }) => from === event.target.value);
+                if (quarter) setPeriod({ from: quarter.from, to: quarter.to });
+              }}
+              className="h-10 rounded-md border border-line bg-background px-3 text-sm text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+            >
+              <option value="">Custom dates</option>
+              {quarters.map((quarter) => (
+                <option key={quarter.from} value={quarter.from}>
+                  {quarter.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <DateField
             label="From"
             value={period.from}
@@ -418,11 +462,21 @@ export function WorkLog({ api = realApi, now = currentTime }: WorkLogProps) {
             value={period.to}
             onChange={(endDay) => setPeriod({ ...period, to: endDay })}
           />
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Filter by title
+            <Input
+              type="search"
+              value={titleText}
+              placeholder="[WEB]"
+              onChange={(event) => setTitleText(event.target.value)}
+              className="w-40 bg-background"
+            />
+          </label>
         </div>
       </PageBand>
       <main id="main" className="app-main">
         <ProblemAlert messages={problem === null ? [] : [problem]} />
-        {report ? <Report report={report} dayIndex={dayIndex} /> : null}
+        {report ? <Report report={filterReport(report, titleText)} dayIndex={dayIndex} /> : null}
         {report === null && problem === null ? <LoadingNote /> : null}
       </main>
     </>

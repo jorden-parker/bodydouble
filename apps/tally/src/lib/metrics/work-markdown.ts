@@ -1,5 +1,5 @@
 import { REVIEW_STATUS_LABELS } from "@/lib/review-status";
-import type { EpicProgress } from "@/lib/store/epics";
+import type { Epic } from "@/lib/store/epics";
 import { plural } from "@/lib/text";
 import {
   cycleTimeMs,
@@ -52,8 +52,19 @@ function ticketParts(row: WorkRow): (string | null)[] {
   return [`sc-${row.externalId}`, row.storyType, points, cycleOf("finished", row)];
 }
 
+function reviewParts(row: WorkRow): (string | null)[] {
+  return [row.repo, prNumber(row.url)];
+}
+
+const PARTS_BY_KIND = {
+  pr_merged: pullRequestParts,
+  pr_reviewed: reviewParts,
+  pr_created: reviewParts,
+  story_completed: ticketParts,
+};
+
 export function detailParts(row: WorkRow): string[] {
-  return known(row.kind === "pr_merged" ? pullRequestParts(row) : ticketParts(row));
+  return known(PARTS_BY_KIND[row.kind](row));
 }
 
 function link({ title, url }: { title: string; url: string }): string {
@@ -74,14 +85,18 @@ function shareOf(count: number, total: number): string {
   return `${total === 0 ? 0 : Math.round((count / total) * 100)}%`;
 }
 
-export function epicShares({ totalStories, doneByMe, inProgressByMe }: EpicProgress): string {
+export function epicShares({ stories }: Epic): string {
+  const mine = stories.filter((story) => story.isMine);
+  const totalStories = stories.length;
+  const doneByMe = mine.filter((story) => story.stateType === "done").length;
+  const inProgressByMe = mine.filter((story) => story.stateType === "started").length;
   return [
     `${doneByMe} of ${totalStories} stories done by me (${shareOf(doneByMe, totalStories)})`,
     `${inProgressByMe} in progress (${shareOf(inProgressByMe, totalStories)})`,
   ].join(SEPARATOR);
 }
 
-function epicLine(epic: EpicProgress): string {
+function epicLine(epic: Epic): string {
   return `- ${[link({ title: epic.name, url: epic.url }), epicShares(epic)].join(SEPARATOR)}`;
 }
 
@@ -122,6 +137,7 @@ function summaryLines(totals: WorkTotals): string[] {
   return [
     `- ${pullRequestTotals(totals)}`,
     `- ${ticketTotals(totals)}`,
+    `- PRs reviewed: ${totals.prsReviewed}`,
     ...(uncounted.length === 0 ? [] : [`- Not counted: ${uncounted.join(", ")}`]),
   ];
 }
@@ -141,12 +157,15 @@ function byDay(rows: WorkRow[]): string {
 }
 
 export function workMarkdown(report: WorkReport): string {
-  const { from, to, totals, prs, tickets, upForReview, drafts, epics } = report;
+  const { from, to, totals, prs, reviews, tickets, upForReview, drafts, epics, titleFilter } =
+    report;
   return [
     `# Work log: ${from} to ${to}\n`,
     `${leadSentence(totals)}.\n`,
+    ...(titleFilter === undefined ? [] : [`Only work with "${titleFilter}" in the title.\n`]),
     section("Summary", summaryLines(totals).join("\n")),
     section(`PRs merged (${prs.length})`, byDay(prs)),
+    section(`PRs reviewed (${reviews.length})`, byDay(reviews)),
     section(`Tickets completed (${tickets.length})`, byDay(tickets)),
     section(`Epics (${epics.length})`, epics.map(epicLine).join("\n")),
     section(`Up for review (${upForReview.length})`, upForReview.map(openLine).join("\n")),

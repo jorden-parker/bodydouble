@@ -1,59 +1,62 @@
 import type { DatabaseSync } from "node:sqlite";
 import { inTransaction } from "./database";
+import type { WorkflowStateType } from "./workflow-state-types";
 
-export type EpicProgress = {
+export type EpicStory = {
+  title: string;
+  stateType: WorkflowStateType | null;
+  isMine: boolean;
+};
+
+export type Epic = {
   id: string;
   name: string;
   url: string;
-  totalStories: number;
-  doneByMe: number;
-  inProgressByMe: number;
+  stories: EpicStory[];
 };
 
-type EpicProgressRow = {
-  id: string;
-  name: string;
-  url: string;
-  total_stories: number;
-  done_by_me: number;
-  in_progress_by_me: number;
+type EpicRow = { id: string; name: string; url: string };
+
+type EpicStoryRow = {
+  epic_id: string;
+  title: string;
+  state_type: WorkflowStateType | null;
+  is_mine: number;
 };
 
-const INSERT_EPIC = `
-  INSERT INTO epic_progress (id, name, url, total_stories, done_by_me, in_progress_by_me)
-  VALUES (?, ?, ?, ?, ?, ?)
+const ALL_EPICS = `SELECT id, name, url FROM epics ORDER BY name ASC, id ASC`;
+
+const ALL_EPIC_STORIES = `
+  SELECT epic_id, title, state_type, is_mine FROM epic_stories ORDER BY epic_id, position
 `;
 
-const ALL_EPICS = `
-  SELECT id, name, url, total_stories, done_by_me, in_progress_by_me
-  FROM epic_progress
-  ORDER BY name ASC, id ASC
-`;
-
-export function replaceEpicProgress(db: DatabaseSync, epics: EpicProgress[]): void {
+export function replaceEpics(db: DatabaseSync, epics: Epic[]): void {
   inTransaction(db, () => {
-    db.prepare(`DELETE FROM epic_progress`).run();
-    const statement = db.prepare(INSERT_EPIC);
+    db.prepare(`DELETE FROM epics`).run();
+    db.prepare(`DELETE FROM epic_stories`).run();
+    const insertEpic = db.prepare(`INSERT INTO epics (id, name, url) VALUES (?, ?, ?)`);
+    const insertStory = db.prepare(
+      `INSERT INTO epic_stories (epic_id, position, title, state_type, is_mine) VALUES (?, ?, ?, ?, ?)`,
+    );
     for (const epic of epics) {
-      statement.run(
-        epic.id,
-        epic.name,
-        epic.url,
-        epic.totalStories,
-        epic.doneByMe,
-        epic.inProgressByMe,
+      insertEpic.run(epic.id, epic.name, epic.url);
+      epic.stories.forEach((story, position) =>
+        insertStory.run(epic.id, position, story.title, story.stateType, story.isMine ? 1 : 0),
       );
     }
   });
 }
 
-export function loadEpicProgress(db: DatabaseSync): EpicProgress[] {
-  return (db.prepare(ALL_EPICS).all() as EpicProgressRow[]).map((row) => ({
-    id: row.id,
-    name: row.name,
-    url: row.url,
-    totalStories: row.total_stories,
-    doneByMe: row.done_by_me,
-    inProgressByMe: row.in_progress_by_me,
+export function loadEpics(db: DatabaseSync): Epic[] {
+  const stories = db.prepare(ALL_EPIC_STORIES).all() as EpicStoryRow[];
+  return (db.prepare(ALL_EPICS).all() as EpicRow[]).map((epic) => ({
+    ...epic,
+    stories: stories
+      .filter((story) => story.epic_id === epic.id)
+      .map((story) => ({
+        title: story.title,
+        stateType: story.state_type,
+        isMine: story.is_mine === 1,
+      })),
   }));
 }

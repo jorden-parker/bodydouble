@@ -40,7 +40,7 @@ const COMPLETED_BETWEEN = `
     started_at, points, story_type, additions, deletions, changed_files
   FROM events
   LEFT JOIN work_details USING (source, external_id)
-  WHERE kind IN ('pr_merged', 'story_completed') AND occurred_at >= ? AND occurred_at < ?
+  WHERE kind IN ('pr_merged', 'pr_reviewed', 'story_completed') AND occurred_at >= ? AND occurred_at < ?
   ORDER BY occurred_at DESC, events.external_id ASC
 `;
 

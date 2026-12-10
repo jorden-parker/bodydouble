@@ -1,3 +1,4 @@
+import type { Epic } from "@/lib/store/epics";
 import type { TallyApi } from "@/components/api";
 import type { DailyPoint, DayRange, Summary } from "@/lib/metrics/summary";
 import type { WorkReport, WorkRow } from "@/lib/metrics/work";
@@ -123,8 +124,11 @@ export function makeSummary(overrides: Partial<Summary> = {}): Summary {
   };
 }
 
-export function makeWorkRow(kind: "pr_merged" | "story_completed", title: string): WorkRow {
-  const isPullRequest = kind === "pr_merged";
+export function makeWorkRow(
+  kind: "pr_merged" | "pr_reviewed" | "story_completed",
+  title: string,
+): WorkRow {
+  const isPullRequest = kind !== "story_completed";
   return {
     ...makeEvent(kind, title),
     day: "2026-10-29",
@@ -134,6 +138,30 @@ export function makeWorkRow(kind: "pr_merged" | "story_completed", title: string
     additions: isPullRequest ? 120 : null,
     deletions: isPullRequest ? 30 : null,
     changedFiles: isPullRequest ? 4 : null,
+  };
+}
+
+export function makeEpic(): Epic {
+  const mine = (title: string, stateType: "done" | "started") => ({
+    title,
+    stateType,
+    isMine: true,
+  });
+  const others = Array.from({ length: 7 }, (_, index) => ({
+    title: `Other story ${index + 1}`,
+    stateType: "unstarted" as const,
+    isMine: false,
+  }));
+  return {
+    id: "7",
+    name: "Billing",
+    url: "https://app.shortcut.com/acme/epic/7",
+    stories: [
+      mine("[WEB] Invoice page", "done"),
+      mine("Invoice export", "done"),
+      mine("[WEB] Receipt email", "started"),
+      ...others,
+    ],
   };
 }
 
@@ -153,7 +181,9 @@ export function makeWorkReport(period: DayRange = WORK_PERIOD): WorkReport {
       ticketsByType: [{ key: "feature", count: 1 }],
       medianPrCycleMs: 2 * DAY_MS,
       medianTicketCycleMs: 2 * DAY_MS,
+      prsReviewed: 0,
     },
+    reviews: [],
     prs: [makeWorkRow("pr_merged", "Ship it")],
     tickets: [makeWorkRow("story_completed", "Ship tally")],
     upForReview: [
@@ -164,16 +194,7 @@ export function makeWorkReport(period: DayRange = WORK_PERIOD): WorkReport {
       },
     ],
     drafts: [{ ...draft, isDraft: true, day: "2026-10-20" }],
-    epics: [
-      {
-        id: "7",
-        name: "Billing",
-        url: "https://app.shortcut.com/acme/epic/7",
-        totalStories: 10,
-        doneByMe: 2,
-        inProgressByMe: 1,
-      },
-    ],
+    epics: [makeEpic()],
   };
 }
 

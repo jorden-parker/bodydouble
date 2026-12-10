@@ -11,10 +11,16 @@ to you.
 The **Work log** page is your evidence of what you shipped. Pick any dates to
 see every merged PR with its size and time to merge, every completed ticket with
 its type, points and time to finish, and your open PRs, split into those up for
-review and drafts. It also lists each Shortcut epic you own stories in, with the
-share of the epic's stories you have finished and have in progress. Copy the
-report as Markdown, download it as Markdown, or choose **Download PDF** and then
-"Save as PDF" in the print dialog.
+review and drafts. Pick a calendar quarter from **Quarter** to jump to its
+dates; sync always reaches back to the start of the current quarter, even past
+60 days. The log also lists the PRs you reviewed, one line per PR. Type in
+**Filter by title** to keep only work whose title contains that text, such as
+`[WEB]`; totals and exports follow the filter. It also lists each Shortcut epic
+you own stories in, with the share of the epic's stories you have finished and
+have in progress. The title filter narrows those shares too: with `[WEB]`, each
+epic counts only its `[WEB]` stories. Copy the report as Markdown, download it
+as Markdown, or choose **Download PDF** and then "Save as PDF" in the print
+dialog.
 
 ## Requirements
 
@@ -56,10 +62,10 @@ works.
 
 ## How it works
 
-Tally syncs the last 60 days of activity through the `gh` and `short`
-command-line tools, so it uses their credentials and stores no GitHub
-credentials of its own. It syncs when you open the dashboard if the last sync is
-more than 10 minutes old, and **Sync now** runs one on demand.
+Tally syncs the last 60 days (or the whole current quarter) of activity through
+the `gh` and `short` command-line tools, so it uses their credentials and stores
+no GitHub credentials of its own. It syncs when you open the dashboard if the
+last sync is more than 10 minutes old, and **Sync now** runs one on demand.
 
 Synced work is never deleted, so the work log grows past 60 days as you keep
 using Tally. It can't show work from before your first sync's 60-day window.

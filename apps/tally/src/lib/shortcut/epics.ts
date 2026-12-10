@@ -1,49 +1,46 @@
-import type { EpicProgress } from "@/lib/store/epics";
+import type { Epic } from "@/lib/store/epics";
 import type { ShortcutGet } from "./client";
 import type { Story, WorkflowStates } from "./stories";
 
-type Epic = {
-  id: number;
-  name: string;
-  app_url: string;
-  stats: { num_stories_total: number };
-};
+type ShortcutEpic = { id: number; name: string; app_url: string };
+
+type EpicStorySlim = { id: number; name: string; workflow_state_id: number; archived: boolean };
 
 const EPICS_PATH = "/api/v3/epics";
 
-function storiesByEpic(owned: Story[]): Map<number, Story[]> {
-  const byEpic = new Map<number, Story[]>();
-  for (const story of owned) {
-    if (story.epic_id == null) continue;
-    byEpic.set(story.epic_id, [...(byEpic.get(story.epic_id) ?? []), story]);
-  }
-  return byEpic;
+async function fetchEpic(
+  get: ShortcutGet,
+  epicId: number,
+  ownedIds: Set<number>,
+  states: WorkflowStates,
+): Promise<Epic> {
+  const [epic, stories] = await Promise.all([
+    get<ShortcutEpic>(`${EPICS_PATH}/${epicId}`),
+    get<EpicStorySlim[]>(`${EPICS_PATH}/${epicId}/stories`),
+  ]);
+  return {
+    id: String(epic.id),
+    name: epic.name,
+    url: epic.app_url,
+    stories: stories
+      .filter((story) => !story.archived)
+      .map((story) => ({
+        title: story.name,
+        stateType: states.get(story.workflow_state_id)?.type ?? null,
+        isMine: ownedIds.has(story.id),
+      })),
+  };
 }
 
-export async function fetchEpicProgress(
+export async function fetchEpics(
   get: ShortcutGet,
   owned: Story[],
   states: WorkflowStates,
-): Promise<EpicProgress[]> {
-  const byEpic = storiesByEpic(owned);
-  const countIn = (stories: Story[], type: string) =>
-    stories.filter((story) => states.get(story.workflow_state_id)?.type === type).length;
+): Promise<Epic[]> {
+  const epicIds = new Set(owned.flatMap((story) => (story.epic_id == null ? [] : [story.epic_id])));
+  const ownedIds = new Set(owned.map((story) => story.id));
   const results = await Promise.allSettled(
-    [...byEpic.keys()].map((id) => get<Epic>(`${EPICS_PATH}/${id}`)),
+    [...epicIds].map((epicId) => fetchEpic(get, epicId, ownedIds, states)),
   );
-  return results.flatMap((result) => {
-    if (result.status === "rejected") return [];
-    const epic = result.value;
-    const mine = byEpic.get(epic.id) ?? [];
-    return [
-      {
-        id: String(epic.id),
-        name: epic.name,
-        url: epic.app_url,
-        totalStories: epic.stats.num_stories_total,
-        doneByMe: countIn(mine, "done"),
-        inProgressByMe: countIn(mine, "started"),
-      },
-    ];
-  });
+  return results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
 }

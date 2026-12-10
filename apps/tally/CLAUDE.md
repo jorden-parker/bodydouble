@@ -59,7 +59,9 @@ caches them on `globalThis`. Route handlers in `src/app/api` stay thin and call
 `getServices()`; `updateSettings` validates with zod and throws
 `InvalidSettingsError`.
 
-**Sync.** `src/lib/sync.ts` fetches a 60-day window (`SYNC_WINDOW_DAYS`).
+**Sync.** `src/lib/sync.ts` fetches a 60-day window (`SYNC_WINDOW_DAYS`), or
+back to the start of the current calendar quarter when that is earlier
+(`syncStartDay`, `src/lib/metrics/quarters.ts`).
 
 - GitHub and Shortcut run independently, and failures are captured per source in
   `SyncResult.errors`. `lastSyncedAt` only advances when both succeed.
@@ -96,9 +98,10 @@ caches them on `globalThis`. Route handlers in `src/app/api` stay thin and call
   to `assigned_stories` with their workflow state name, type (`backlog`,
   `unstarted`, `started`, `done`, from `/api/v3/workflows`) and position; the
   ones not in a `done` state become my assigned ticket cards. For each epic
-  those stories belong to, `fetchEpicProgress` (`src/lib/shortcut/epics.ts`)
-  reads the epic's total story count and counts my `done` and `started` stories,
-  replaced in `epic_progress` each sync.
+  those stories belong to, `fetchEpics` (`src/lib/shortcut/epics.ts`) stores
+  every unarchived story in the epic (title, state type, whether I own it) in
+  `epics` and `epic_stories`, replaced each sync. Shares are computed on read,
+  so the work log's title filter narrows them.
 - Tickets are stored in one `replaceTickets` after both sources settle: my
   assigned stories, stories completed in the window, and stories behind PRs I am
   reviewing. The last group's ids come from `storyIdsIn` over PR branch names
@@ -152,12 +155,13 @@ default to the real implementations, and `src/test/fake-api.ts` provides the
 test double. `src/test/answer-each-search.ts` lets a fake `Runner` that answers
 one search at a time stand in for the bundled request. `/work` renders
 `src/components/work/work-log.tsx`, which exports Markdown from
-`src/lib/metrics/work-markdown.ts` and PDF through `window.print()` with the
-`@media print` rules in `src/app/neon.css`. `/tickets` renders
-`src/components/tickets/assigned-tickets.tsx`, which filters and groups by
-status through `src/lib/metrics/status-groups.ts`. `use-dashboard.ts` owns
-dashboard state and triggers one automatic sync per load when data is older than
-10 minutes.
+`src/lib/metrics/work-markdown.ts` and PDF. `filterReport` narrows the loaded
+report by title on the client and recomputes totals and epic shares. PDF goes
+through `window.print()` with the `@media print` rules in `src/app/neon.css`.
+`/tickets` renders `src/components/tickets/assigned-tickets.tsx`, which filters
+and groups by status through `src/lib/metrics/status-groups.ts`.
+`use-dashboard.ts` owns dashboard state and triggers one automatic sync per load
+when data is older than 10 minutes.
 
 ## Conventions
 

@@ -75,10 +75,16 @@ describe("work store", () => {
     expect(completedWork(db, ...WINDOW)).toEqual([completedStory(), mergedPr()]);
   });
 
-  it("leaves other event kinds out", () => {
-    upsertEvents(db, [bareEvent({ kind: "pr_created" }), bareEvent({ kind: "pr_reviewed" })]);
+  it("leaves created PRs out", () => {
+    upsertEvents(db, [bareEvent({ kind: "pr_created" })]);
 
     expect(completedWork(db, ...WINDOW)).toEqual([]);
+  });
+
+  it("returns my PR reviews", () => {
+    upsertEvents(db, [bareEvent({ kind: "pr_reviewed" })]);
+
+    expect(completedWork(db, ...WINDOW).map((item) => item.kind)).toEqual(["pr_reviewed"]);
   });
 
   it("returns null details for events synced before details were stored", () => {

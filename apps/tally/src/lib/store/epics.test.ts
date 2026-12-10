@@ -1,40 +1,41 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "./database";
-import { loadEpicProgress, replaceEpicProgress, type EpicProgress } from "./epics";
+import { loadEpics, replaceEpics, type Epic } from "./epics";
 
-function epicProgress(overrides: Partial<EpicProgress> = {}): EpicProgress {
+function epic(overrides: Partial<Epic> = {}): Epic {
   return {
     id: "7",
     name: "Billing",
     url: "https://app.shortcut.com/acme/epic/7",
-    totalStories: 10,
-    doneByMe: 2,
-    inProgressByMe: 1,
+    stories: [
+      { title: "[WEB] Invoice page", stateType: "done", isMine: true },
+      { title: "Someone else's", stateType: null, isMine: false },
+    ],
     ...overrides,
   };
 }
 
-describe("epic progress store", () => {
+describe("epics store", () => {
   let db: DatabaseSync;
 
   beforeEach(() => {
     db = openDatabase(":memory:");
   });
 
-  it("round-trips epics sorted by name", () => {
-    const search = epicProgress({ id: "9", name: "Search" });
-    const billing = epicProgress();
+  it("round-trips epics sorted by name, with their stories in order", () => {
+    const search = epic({ id: "9", name: "Search", stories: [] });
+    const billing = epic();
 
-    replaceEpicProgress(db, [search, billing]);
+    replaceEpics(db, [search, billing]);
 
-    expect(loadEpicProgress(db)).toEqual([billing, search]);
+    expect(loadEpics(db)).toEqual([billing, search]);
   });
 
   it("replaces the epics stored by the last sync", () => {
-    replaceEpicProgress(db, [epicProgress()]);
-    replaceEpicProgress(db, [epicProgress({ id: "9", name: "Search" })]);
+    replaceEpics(db, [epic()]);
+    replaceEpics(db, [epic({ id: "9", name: "Search" })]);
 
-    expect(loadEpicProgress(db).map((epic) => epic.id)).toEqual(["9"]);
+    expect(loadEpics(db).map((item) => [item.id, item.stories.length])).toEqual([["9", 2]]);
   });
 });
